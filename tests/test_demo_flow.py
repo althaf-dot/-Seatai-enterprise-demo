@@ -220,3 +220,17 @@ def test_professional_taskbar_analytics_and_entry_pages():
     book = (Path(__file__).resolve().parents[1] / "frontend" / "book.html").read_text()
     assert "demo.html#builder" in organiser
     assert "demo.html?event=" in book and "encodeURIComponent(slug)" in book
+
+
+def test_no_dummy_heading_data_zoom_bar_and_more_shapes():
+    for marker in ['SeatAI Event Builder', 'id="zoomSlider"', 'id="zoomInBtn"',
+                   'id="zoomOutBtn"', 'id="zoomFitBtn"', 'function setZoomPercent',
+                   'Wheel/trackpad scrolling must not resize the map',
+                   'data-seat-shape="square"', 'data-seat-shape="diamond"',
+                   'data-seat-shape="hexagon"', 'data-seat-shape="chair"',
+                   "const flowKey='seatai_demo_v10'"]:
+        assert marker in HTML, marker
+    assert 'HARBORLIGHT' not in HTML
+    assert 'value="Cochin Grand Stadium Night"' not in HTML
+    assert 'scroll to zoom' not in HTML
+    assert "addEventListener('wheel'" not in HTML
