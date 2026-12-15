@@ -101,6 +101,22 @@ body.simple-landing .site-header{justify-content:space-between}
 .analytics-bar .stat strong{display:block;font-size:26px;margin-top:4px;line-height:1.1}
 .analytics-bar .stat small{color:var(--muted)}
 @media(max-width:900px){.analytics-bar{grid-template-columns:repeat(2,1fr)}.taskbar{padding:10px 14px}.taskbar nav{margin-left:0}}
+
+/* Customer/public seat map: auto-fit, larger seats, clear Booked/Taken */
+.customer-map{width:100%;height:auto;min-height:340px;max-height:680px;background:linear-gradient(180deg,#fbfdff,#eef5fb);border:1px solid #d7e5f2;border-radius:20px;display:block}
+.section-panel{fill:#e9f3fc;stroke:#bcd7ee;stroke-width:1.5}
+.section-label{fill:#31597c;font-weight:900;letter-spacing:.04em;text-transform:uppercase;pointer-events:none}
+.row-guide{fill:none;stroke:#c3d9ec;stroke-width:1.4;stroke-dasharray:5 6;stroke-linecap:round;pointer-events:none}
+.customer-seat{stroke:#ffffff;stroke-width:1.3;cursor:pointer}
+.customer-seat:hover{stroke:#0f3a5c;stroke-width:2.6}
+.customer-seat.booked{fill:#94a3b8!important;opacity:.95;cursor:not-allowed;stroke:#64748b}
+.customer-seat.unavailable{fill:#dbe5ef!important;opacity:.55;cursor:not-allowed;stroke:#b6c7d8}
+.customer-seat.chosen{fill:#22c55e!important;stroke:#14532d;stroke-width:3.2;filter:drop-shadow(0 0 6px rgba(34,197,94,.75))}
+.seat-mark{fill:none;pointer-events:none;stroke-linecap:round;stroke-linejoin:round}
+.seat-mark.booked-x{stroke:#334155}
+.seat-mark.selected-check{stroke:#ffffff}
+.legend{align-items:center}
+.legend-swatch{width:18px;height:18px;border-radius:5px;display:inline-grid;place-items:center;margin-right:7px;vertical-align:-4px;color:#334155;font-weight:900;font-size:13px;line-height:1;border:1px solid rgba(15,58,92,.25)}
 .zoom-bar{display:flex;align-items:center;gap:8px;margin-left:auto}.zoom-bar input[type=range]{width:180px;accent-color:var(--accent)}.zoom-bar .btn{padding:6px 12px}
 </style></head>
 <body>
@@ -281,7 +297,7 @@ body.simple-landing .site-header{justify-content:space-between}
 <h2 id="publicEventTitle">Event</h2><p id="publicEventMeta" style="color:var(--muted)"></p>
 <section class="card panel"><h3>1. Choose your ticket</h3><div id="publicCategories" class="ticket-cards"></div></section>
 <section class="card panel" style="margin-top:16px"><h3>2. Choose your seat</h3>
-<p><span style="color:#38bdf8">■</span> Available &nbsp;<span style="color:#34d399">■</span> Selected &nbsp;<span style="color:#64748b">■</span> Booked</p>
+<p class="legend" style="padding:0;border:0"><span><i class="legend-swatch" style="background:#38bdf8"></i>Available</span><span><i class="legend-swatch" style="background:#22c55e;color:#fff">✓</i>Selected</span><span><i class="legend-swatch" style="background:#94a3b8">✕</i>Booked / Taken</span></p>
 <svg id="publicSeatMap" class="customer-map" role="img" aria-label="Seat layout"></svg>
 <p id="publicSeatSummary">Select a ticket, then tap available seats.</p></section>
 <section class="card panel" style="margin-top:16px"><h3>3. Your details</h3>
@@ -311,15 +327,51 @@ function seatShapeElement(s,cls,fill,title,useOriginal=false){const shape=useOri
  if(shape==='diamond'||shape==='hexagon'){const r=Math.min(s.bbox.width,s.bbox.height)/2,cx=s.centre[0],cy=s.centre[1];const pts=shape==='diamond'?`${cx},${cy-r} ${cx+r},${cy} ${cx},${cy+r} ${cx-r},${cy}`:Array.from({length:6},(_,i)=>{const a=Math.PI/3*i-Math.PI/2;return `${cx+r*Math.cos(a)},${cy+r*Math.sin(a)}`}).join(' ');return `<polygon class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" points="${pts}" fill="${fill}"><title>${title}</title></polygon>`}
  if(shape==='chair'||shape==='traditional')return `<path class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" d="${traditionalPath(s)}" fill="${fill}"><title>${title}</title></path>`;
  return `<polygon class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" points="${seatPoints(s)}" fill="${fill}"><title>${title}</title></polygon>`}
+/* Auto-fit helpers: fill the map with the recognised seats, not the whole plan page */
+function seatCentre(s){return s.centre||[s.bbox.x+s.bbox.width/2,s.bbox.y+s.bbox.height/2]}
+function seatBounds(seats){let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+ seats.forEach(s=>{const pts=(s.polygon&&s.polygon.length>=3)?s.polygon:[[s.bbox.x,s.bbox.y],[s.bbox.x+s.bbox.width,s.bbox.y+s.bbox.height]];
+  pts.forEach(pt=>{minX=Math.min(minX,pt[0]);minY=Math.min(minY,pt[1]);maxX=Math.max(maxX,pt[0]);maxY=Math.max(maxY,pt[1])});
+  minX=Math.min(minX,s.bbox.x);minY=Math.min(minY,s.bbox.y);maxX=Math.max(maxX,s.bbox.x+s.bbox.width);maxY=Math.max(maxY,s.bbox.y+s.bbox.height)});
+ return isFinite(minX)?{minX,minY,maxX,maxY,width:Math.max(1,maxX-minX),height:Math.max(1,maxY-minY)}:null}
+function medianSeatSize(seats){const sizes=seats.map(s=>Math.min(s.bbox.width,s.bbox.height)).filter(v=>v>0).sort((a,b)=>a-b);return sizes.length?sizes[Math.floor(sizes.length/2)]:20}
+function fittedSeatViewBox(svg,seats){const b=seatBounds(seats);if(!b)return null;
+ const pad=Math.max(medianSeatSize(seats)*1.6,Math.max(b.width,b.height)*0.045);
+ const x=b.minX-pad,y=b.minY-pad,w=b.width+pad*2,h=b.height+pad*2;
+ svg.setAttribute('viewBox',`${x} ${y} ${w} ${h}`);svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+ svg.style.aspectRatio=`${w} / ${h}`;return{...b,pad,viewWidth:w,viewHeight:h}}
+function sectionPanels(seats){const groups=new Map();
+ seats.forEach(s=>{const key=s.section_id||s.section_name||'Section';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s)});
+ if(!groups.size)return'';
+ const unit=medianSeatSize(seats),pad=unit*1.05,labelSize=Math.max(unit*0.72,10);
+ return [...groups.values()].map(group=>{const b=seatBounds(group);if(!b)return'';
+  const name=group[0].section_name||group[0].section_id||'Section';
+  return `<rect class="section-panel" x="${b.minX-pad}" y="${b.minY-pad-labelSize*0.9}" width="${b.width+pad*2}" height="${b.height+pad*2+labelSize*0.9}" rx="${unit*0.7}"/><text class="section-label" x="${b.minX-pad+unit*0.35}" y="${b.minY-pad+labelSize*0.15}" font-size="${labelSize}">${esc(name)}</text>`}).join('')}
+function rowGuides(seats){const rows=new Map();
+ seats.forEach(s=>{const key=`${s.section_id||s.section_name||''}|${s.row_index??''}`;if(!rows.has(key))rows.set(key,[]);rows.get(key).push(s)});
+ return [...rows.values()].filter(r=>r.length>1).map(r=>{const pts=r.map(seatCentre).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  return `<polyline class="row-guide" points="${pts.map(pt=>pt.join(',')).join(' ')}"/>`}).join('')}
+function enlargedSeat(s,cls,fill,title,scale=1.38){const c=seatCentre(s);
+ return `<g transform="translate(${c[0]} ${c[1]}) scale(${scale}) translate(${-c[0]} ${-c[1]})">${seatShapeElement({...s,centre:c},cls,fill,title)}</g>`}
+function bookedMark(s){const c=seatCentre(s),r=Math.min(s.bbox.width,s.bbox.height)*0.34,w=Math.max(1.6,Math.min(s.bbox.width,s.bbox.height)*0.15);
+ return `<path class="seat-mark booked-x" stroke-width="${w}" d="M ${c[0]-r} ${c[1]-r} L ${c[0]+r} ${c[1]+r} M ${c[0]+r} ${c[1]-r} L ${c[0]-r} ${c[1]+r}"/>`}
+function selectedMark(s){const c=seatCentre(s),r=Math.min(s.bbox.width,s.bbox.height)*0.42,w=Math.max(1.8,Math.min(s.bbox.width,s.bbox.height)*0.17);
+ return `<path class="seat-mark selected-check" stroke-width="${w}" d="M ${c[0]-r} ${c[1]} L ${c[0]-r*0.25} ${c[1]+r*0.75} L ${c[0]+r} ${c[1]-r*0.8}"/>`}
+function seatMapLegend(tierHtml=''){return `<span><i class="legend-swatch" style="background:#38bdf8"></i>Available</span><span><i class="legend-swatch" style="background:#22c55e;color:#fff">✓</i>Selected</span><span><i class="legend-swatch" style="background:#94a3b8">✕</i>Booked / Taken</span>`+tierHtml}
 function renderTierButtons(){$('tierButtons').innerHTML=Object.entries(tiers).map(([name,t])=>`<button class="tier-btn ${state.activeTier===name?'active':''}" data-tier="${name}"><span style="color:${themeColor(name)}">●</span> ${name}<small>${money(t.price)}</small></button>`).join('');document.querySelectorAll('.tier-btn').forEach(b=>b.onclick=()=>{state.activeTier=b.dataset.tier;$('tierName').value=b.dataset.tier;$('tierPrice').value=tiers[b.dataset.tier].price;renderTierButtons()})}
-let fitK=1;function fitView(){if(!state.layout)return;const w=state.layout.coordinate_space.width,h=state.layout.coordinate_space.height;fitK=Math.min(1060/w,660/h);state.view={x:(1100-w*fitK)/2,y:(700-h*fitK)/2,k:fitK};const z=$('zoomSlider');if(z)z.value=100}
+let fitK=1;function fitView(){if(!state.layout)return;const b=seatBounds(state.seats);const w=b?b.width:state.layout.coordinate_space.width,h=b?b.height:state.layout.coordinate_space.height;const pad=b?Math.max(medianSeatSize(state.seats)*1.6,Math.max(w,h)*0.045):0;fitK=Math.min(1060/(w+pad*2),660/(h+pad*2));const cx=b?(b.minX+b.maxX)/2:w/2,cy=b?(b.minY+b.maxY)/2:h/2;state.view={x:550-cx*fitK,y:350-cy*fitK,k:fitK};const z=$('zoomSlider');if(z)z.value=100}
 function setZoomPercent(pct){if(!state.layout)return;const p=Math.min(300,Math.max(25,pct));const cx=550,cy=350;const nk=fitK*p/100;state.view.x=cx-(cx-state.view.x)*(nk/state.view.k);state.view.y=cy-(cy-state.view.y)*(nk/state.view.k);state.view.k=nk;const z=$('zoomSlider');if(z)z.value=p;render()}
 function updateBuilderHeading(){const name=$('eventName')?.value.trim();$('venueTitle').textContent=name||state.layout?.heading||'SeatAI Event Builder'}
 function render(){const vp=$('mapViewport');vp.setAttribute('transform',`translate(${state.view.x} ${state.view.y}) scale(${state.view.k})`);if(!state.layout){vp.innerHTML='';return}
  const w=state.layout.coordinate_space.width,h=state.layout.coordinate_space.height;let html=`<rect x="0" y="0" width="${w}" height="${h}" fill="${state.showSource?'#f8fafc':(seatThemes[state.seatTheme]?.cleanBg||'#f8fafc')}"/>`;
  if(state.showSource&&state.sourceImage)html+=`<image href="${state.sourceImage}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
+ if(!state.showSource)html+=sectionPanels(state.seats)+rowGuides(state.seats);
  html+=state.seats.map(s=>{const dim=state.reviewOnly&&s.review_status!=='needs_review';
- return `<g>${seatShapeElement(s,`seat ${state.selected.has(s.seat_id)?'selected':''} ${s.review_status==='needs_review'?'review':''} ${dim?'dim':''}`,seatColor(s),`${s.section_name} · ${s.display_code} · Row ${s.row_index}, position ${s.position_in_row} · ${s.tier} ${money(s.price)} · score ${Math.round(s.recognition_score*100)}%`,state.showSource)}${state.showLabels?`<text class="seat-label" x="${s.centre[0]}" y="${s.centre[1]}">${s.display_code}</text>`:''}</g>`}).join('');
+ const cls=`seat ${state.selected.has(s.seat_id)?'selected':''} ${s.review_status==='needs_review'?'review':''} ${dim?'dim':''}`;
+ const title=`${s.section_name} · ${s.display_code} · Row ${s.row_index}, position ${s.position_in_row} · ${s.tier} ${money(s.price)} · score ${Math.round(s.recognition_score*100)}%`;
+ const shape=state.showSource?seatShapeElement(s,cls,seatColor(s),title,true):enlargedSeat(s,cls,seatColor(s),title,1.3);
+ const mark=!state.showSource&&['occupied','booked','reserved'].includes(s.status)?bookedMark(s):'';
+ return `<g>${shape}${mark}${state.showLabels?`<text class="seat-label" x="${s.centre[0]}" y="${s.centre[1]}">${s.display_code}</text>`:''}</g>`}).join('');
  vp.innerHTML=html;vp.querySelectorAll('.seat').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();selectSeat(el.dataset.id,e.shiftKey)}));updateStats()}
 function selectSeat(id,multi){if(!multi)state.selected.clear();state.selected.has(id)?state.selected.delete(id):state.selected.add(id);syncEditor();render()}
 function selectedSeats(){return state.seats.filter(s=>state.selected.has(s.seat_id))}
@@ -607,24 +659,23 @@ renderLanding=function(){renderLandingV6();const e=flow.event;
  else{document.body.classList.remove('simple-landing');$('defaultHero').style.display=''}};
 /* Customer booking map: Available / Selected / Booked / Unavailable */
 renderCustomerMap=function(){const svg=$('customerMap');if(!state.layout){svg.innerHTML='';return}
- const w=state.layout.coordinate_space.width,h=state.layout.coordinate_space.height;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);const t=selectedTicket();
- $('customerMapHint').textContent=t?`Select ${$('customerQty').value} available ${t.tier} seat(s). Booked seats are grey and cannot be selected.`:'Choose a ticket type first.';
- svg.style.background=seatThemes[state.seatTheme]?.cleanBg||'#f8fafc';
- svg.innerHTML=state.seats.map(s=>{const chosen=flow.customerSeats.has(s.seat_id);const booked=s.status==='occupied';
+ fittedSeatViewBox(svg,state.seats);const t=selectedTicket();
+ $('customerMapHint').textContent=t?`Select ${$('customerQty').value} available ${t.tier} seat(s). Booked / Taken seats are grey with ✕ and cannot be selected.`:'Choose a ticket type first.';
+ svg.style.background='linear-gradient(180deg,#fbfdff,#eef5fb)';
+ svg.innerHTML=sectionPanels(state.seats)+rowGuides(state.seats)+state.seats.map(s=>{const chosen=flow.customerSeats.has(s.seat_id);const booked=['occupied','booked','reserved'].includes(s.status);
   const eligible=t&&s.tier===t.tier&&s.status==='available';
   const cls=chosen?'chosen':booked?'booked':eligible?'available':'unavailable';
-  const fill=chosen?'#22c55e':booked?'#cbd5e1':eligible?themeColor(s.tier):'#e2e8f0';
-  const label=chosen?'Selected':booked?'Booked':eligible?'Available':'Unavailable';
-  return seatShapeElement(s,`customer-seat ${cls}`,fill,`${s.section_name} · ${s.display_code} · ${s.tier} · ${money(s.price)} · ${label}`)}).join('');
+  const fill=chosen?'#22c55e':booked?'#94a3b8':eligible?themeColor(s.tier):'#dbe5ef';
+  const label=chosen?'Selected':booked?'Booked / Taken':eligible?'Available':'Unavailable';
+  return enlargedSeat(s,`customer-seat ${cls}`,fill,`${s.section_name} · ${s.display_code} · ${s.tier} · ${money(s.price)} · ${label}`)+(booked?bookedMark(s):chosen?selectedMark(s):'')}).join('');
  svg.querySelectorAll('[data-seat]').forEach(el=>el.onclick=()=>{const seat=state.seats.find(s=>s.seat_id===el.dataset.seat),ticket=selectedTicket();
-  if(seat.status==='occupied')return toast('That seat is already booked');
+  if(['occupied','booked','reserved'].includes(seat.status))return toast('That seat is Booked / Taken');
   if(!ticket||seat.tier!==ticket.tier||seat.status!=='available')return toast('That seat is unavailable for this ticket type');
   const qty=Math.max(1,+$('customerQty').value||1);
   if(flow.customerSeats.has(seat.seat_id))flow.customerSeats.delete(seat.seat_id);
   else{if(flow.customerSeats.size>=qty)return toast(`You selected ${qty} ticket(s); increase quantity to add more seats`);flow.customerSeats.add(seat.seat_id)}
   renderCustomerMap();updateCustomerSummary()});
- $('customerLegend').innerHTML=`<span><i class="dot" style="background:${t?esc(themeColor(t.tier)):'#38bdf8'}"></i>Available</span><span><i class="dot" style="background:#22c55e"></i>Selected</span><span><i class="dot" style="background:#cbd5e1"></i>Booked</span>`
-  +sortedTierEntries().map(([n,tt])=>`<span><i class="dot" style="background:${esc(themeColor(n))}"></i>${esc(n)} ${money(tt.price)}</span>`).join('')};
+ $('customerLegend').innerHTML=seatMapLegend(sortedTierEntries().map(([n,tt])=>`<span><i class="dot" style="background:${esc(themeColor(n))}"></i>${esc(n)} ${money(tt.price)}</span>`).join(''))};
 updateCustomerSummary=function(){const t=selectedTicket(),seats=state.seats.filter(s=>flow.customerSeats.has(s.seat_id)),qty=Math.max(1,+$('customerQty').value||1);
  const total=seats.reduce((a,s)=>a+s.price,0);
  $('customerSeatSummary').value=seats.length?seats.map(s=>`${s.section_name} ${s.display_code}`).join(', '):'Select seats on the layout';
@@ -739,18 +790,23 @@ async function loadPublicBooking(){
   renderPublicSeats();showView('publicBookingView');
  }catch(err){toast(err.message)}}
 function renderPublicSeats(){
- const svg=$('publicSeatMap'),w=publicBooking.coordinate?.width||1000,h=publicBooking.coordinate?.height||700;
- svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
- svg.innerHTML=publicBooking.seats.map(seat=>{
+ const svg=$('publicSeatMap');
+ const seats=publicBooking.seats.map(seat=>({...seat,seat_id:seat.seat_key,centre:seatCentre(seat)}));
+ fittedSeatViewBox(svg,seats);
+ svg.innerHTML=sectionPanels(seats)+rowGuides(seats)+seats.map(seat=>{
   const selected=publicBooking.selected.has(seat.seat_key);
+  const booked=['booked','occupied','reserved'].includes(seat.status);
   const wrongTier=publicBooking.category?.tier&&seat.tier!==publicBooking.category.tier;
-  const fill=selected?'#34d399':seat.status==='booked'?'#64748b':wrongTier?'#cbd5e1':themeColor(seat.tier);
-  const points=(seat.polygon?.length>=3?seat.polygon:[[seat.bbox.x,seat.bbox.y],[seat.bbox.x+seat.bbox.width,seat.bbox.y],[seat.bbox.x+seat.bbox.width,seat.bbox.y+seat.bbox.height],[seat.bbox.x,seat.bbox.y+seat.bbox.height]]).map(p=>p.join(',')).join(' ');
-  return `<polygon class="customer-seat ${seat.status==='booked'?'booked':''} ${selected?'chosen':''}" data-public-seat="${esc(seat.seat_key)}" points="${points}" fill="${fill}"><title>${esc(seat.section_name||'')} ${esc(seat.display_code||seat.seat_key)} · ${esc(seat.tier||'')} · ${seat.status}</title></polygon>`}).join('');
+  const unavailable=!booked&&seat.status!=='available';
+  const cls=selected?'chosen':booked?'booked':(wrongTier||unavailable)?'unavailable':'available';
+  const fill=selected?'#22c55e':booked?'#94a3b8':(wrongTier||unavailable)?'#dbe5ef':themeColor(seat.tier);
+  const label=selected?'Selected':booked?'Booked / Taken':(wrongTier||unavailable)?'Unavailable':'Available';
+  const title=esc(`${seat.section_name||''} · ${seat.display_code||seat.seat_key} · ${seat.tier||''} · ${label}`);
+  return enlargedSeat(seat,`customer-seat ${cls}`,fill,title).replace('data-seat=',`data-public-seat="${esc(seat.seat_key)}" data-seat=`)+(booked?bookedMark(seat):selected?selectedMark(seat):'')}).join('');
  svg.querySelectorAll('[data-public-seat]').forEach(el=>el.onclick=()=>{
   const seat=publicBooking.seats.find(x=>x.seat_key===el.dataset.publicSeat);
   if(!publicBooking.category)return toast('Choose your ticket first');
-  if(seat.status!=='available')return toast('That seat is already booked');
+  if(seat.status!=='available')return toast('That seat is Booked / Taken');
   if(publicBooking.category.tier&&seat.tier!==publicBooking.category.tier)return toast('That seat is not in your ticket category');
   publicBooking.selected.has(seat.seat_key)?publicBooking.selected.delete(seat.seat_key):publicBooking.selected.add(seat.seat_key);
   renderPublicSeats()});

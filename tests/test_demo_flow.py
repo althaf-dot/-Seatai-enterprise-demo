@@ -139,7 +139,7 @@ def test_v8_minimal_registration_and_booking_map():
     # Booking map legend + states + summary/continue
     for marker in [
         "Available", "Selected", "Booked", "Unavailable",
-        ".customer-seat.booked", "That seat is already booked",
+        ".customer-seat.booked", "That seat is Booked / Taken",
         'id="bookingBar"', 'id="bookingSummary"', 'id="bookingContinueBtn"',
         "Continue →",
     ]:
@@ -234,3 +234,20 @@ def test_no_dummy_heading_data_zoom_bar_and_more_shapes():
     assert 'value="Cochin Grand Stadium Night"' not in HTML
     assert 'scroll to zoom' not in HTML
     assert "addEventListener('wheel'" not in HTML
+
+
+def test_customer_map_autofit_booked_taken_and_section_panels():
+    for marker in ["function fittedSeatViewBox(svg,seats)", "function seatBounds(seats)",
+                   "fittedSeatViewBox(svg,state.seats)", "fittedSeatViewBox(svg,seats)",
+                   "sectionPanels(state.seats)", "rowGuides(state.seats)",
+                   "sectionPanels(seats)", "rowGuides(seats)",
+                   'class="section-panel"', 'class="section-label"', 'class="row-guide"',
+                   "function enlargedSeat(", "function bookedMark(s)", "function selectedMark(s)",
+                   "booked-x", "selected-check", "Booked / Taken",
+                   "seatMapLegend(", "legend-swatch",
+                   "That seat is Booked / Taken",
+                   ".customer-seat.booked{fill:#94a3b8!important",
+                   ".customer-seat.chosen{fill:#22c55e!important"]:
+        assert marker in HTML, marker
+    # zoom tune bar kept
+    assert 'id="zoomSlider"' in HTML and "function setZoomPercent" in HTML
