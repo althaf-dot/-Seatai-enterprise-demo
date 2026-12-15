@@ -205,3 +205,18 @@ def test_builder_grid_not_overridden_by_view_block():
     html=HTML
     assert '#builderView.active{display:grid;grid-template-columns:220px minmax(0,1fr)' in html
     assert '@media(max-width:1120px){#builderView.active{grid-template-columns:minmax(0,1fr)}#builderView aside{display:none}}' in html
+
+
+def test_professional_taskbar_analytics_and_entry_pages():
+    for marker in ['class="taskbar"', 'id="taskbar"', "Organiser Builder",
+                   "Customer Page", "Public Event", 'id="organiserStatus"',
+                   'class="analytics-bar"', 'id="analyticsBar"',
+                   'id="aTotal"', 'id="aAvailable"', 'id="aBooked"',
+                   'id="aReview"', 'id="aTiers"', "function updateAnalytics()",
+                   "location.hash==='#builder'"]:
+        assert marker in HTML, marker
+    from pathlib import Path
+    organiser = (Path(__file__).resolve().parents[1] / "frontend" / "organiser.html").read_text()
+    book = (Path(__file__).resolve().parents[1] / "frontend" / "book.html").read_text()
+    assert "demo.html#builder" in organiser
+    assert "demo.html?event=" in book and "encodeURIComponent(slug)" in book

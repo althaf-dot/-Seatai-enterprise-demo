@@ -87,8 +87,31 @@ body.simple-landing .site-header{justify-content:space-between}
 :root{--muted:#b9cfe4;--line:#2a4a6e}
 .panel,.card{background:rgba(16,35,60,.96)}
 @media(max-width:1120px){#builderView.active{grid-template-columns:minmax(0,1fr)}#builderView aside{display:none}}
+
+/* v10 professional taskbar + analytics bar */
+.taskbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:10px 22px;background:rgba(7,17,31,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.taskbar .brand h1{font-size:18px}.taskbar .logo{width:38px;height:38px;border-radius:11px}
+.taskbar nav{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.taskbar nav a{color:#dbeafe;text-decoration:none;font-weight:800;padding:10px 14px;border-radius:999px;border:1px solid transparent}
+.taskbar nav a:hover,.taskbar nav a.active{border-color:var(--accent);background:rgba(56,189,248,.14);color:#fff}
+.organiser-status{color:var(--muted);font-size:13px;font-weight:800;border:1px solid var(--line);border-radius:999px;padding:9px 13px;background:rgba(56,189,248,.08)}
+.analytics-bar{display:grid;grid-template-columns:repeat(5,minmax(120px,1fr));gap:12px;margin:0 0 16px}
+.analytics-bar .stat{background:linear-gradient(160deg,rgba(56,189,248,.14),rgba(129,140,248,.08));border:1px solid var(--line);border-radius:16px;padding:13px 16px;min-width:0}
+.analytics-bar .stat span{display:block;color:var(--muted);font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.09em}
+.analytics-bar .stat strong{display:block;font-size:26px;margin-top:4px;line-height:1.1}
+.analytics-bar .stat small{color:var(--muted)}
+@media(max-width:900px){.analytics-bar{grid-template-columns:repeat(2,1fr)}.taskbar{padding:10px 14px}.taskbar nav{margin-left:0}}
 </style></head>
 <body>
+<header class="taskbar" id="taskbar">
+ <div class="brand"><div class="logo">SA</div><div><h1>SeatAI</h1><p>Event seating platform</p></div></div>
+ <nav aria-label="SeatAI pages">
+  <a href="organiser.html" id="taskbarOrganiser">Organiser Builder</a>
+  <a href="demo.html" id="taskbarCustomer">Customer Page</a>
+  <a href="book.html" id="taskbarPublic">Public Event</a>
+ </nav>
+ <span class="organiser-status" id="organiserStatus">Organiser: not logged in</span>
+</header>
 <section id="landingView" class="view active landing">
  <header class="site-header"><div class="brand"><div class="logo">SA</div><div><h1>SeatAI Events</h1><p>Events · Tickets · Seating</p></div></div>
  <nav class="site-nav"><a href="#" onclick="return false">Home</a><a href="#upcomingEvents">Buy Tickets</a><a href="#eventCategories">Categories</a><a href="#siteFooter">Contact</a><span class="basket-pill">Basket <span id="basketCount">0</span></span><button class="btn" id="openBuilderBtn">Event Builder</button></nav></header>
@@ -137,6 +160,13 @@ body.simple-landing .site-header{justify-content:space-between}
 <button class="step" data-step="landing">6. Event page</button>
 <button class="step" data-step="publish">7. Publish</button>
 <button class="btn" id="builderLandingBtn" style="margin-left:auto">View event page</button></div>
+<section class="analytics-bar" id="analyticsBar" aria-label="Seating analytics">
+<div class="stat"><span>Total seats</span><strong id="aTotal">0</strong><small>recognised layout</small></div>
+<div class="stat"><span>Available</span><strong id="aAvailable">0</strong><small>ready to book</small></div>
+<div class="stat"><span>Booked</span><strong id="aBooked">0</strong><small id="aOccupancy">0% occupancy</small></div>
+<div class="stat"><span>Need review</span><strong id="aReview">0</strong><small>low-score detections</small></div>
+<div class="stat"><span>Tiers</span><strong id="aTiers">0</strong><small>price categories</small></div>
+</section>
 <section class="card panel" id="eventBuilderPanel" style="margin-bottom:16px"><h3>1. Event</h3><p>Event name, date and venue.</p>
 <div class="builder-grid"><div>
 <div class="field"><label>Event name *</label><input id="eventName" value="Cochin Grand Stadium Night"></div>
@@ -285,7 +315,8 @@ function render(){const vp=$('mapViewport');vp.setAttribute('transform',`transla
 function selectSeat(id,multi){if(!multi)state.selected.clear();state.selected.has(id)?state.selected.delete(id):state.selected.add(id);syncEditor();render()}
 function selectedSeats(){return state.seats.filter(s=>state.selected.has(s.seat_id))}
 function syncEditor(){const s=selectedSeats()[0];if(!s)return;$('editLabel').value=s.label||'';$('editRow').value=s.row_index;$('editSection').value=s.section_name}
-function updateStats(){const selected=selectedSeats();$('kTotal').textContent=state.seats.length;$('kRows').textContent=state.layout?new Set(state.seats.map(s=>s.row_index)).size:0;$('kSections').textContent=state.layout?new Set(state.seats.map(s=>s.section_id)).size:0;$('kSelected').textContent=selected.length;$('kReview').textContent=state.seats.filter(s=>s.review_status==='needs_review').length;$('kValue').textContent=money(selected.reduce((a,s)=>a+s.price,0))+' selected value';
+function updateAnalytics(){const total=state.seats.length;const booked=state.seats.filter(x=>['occupied','booked','reserved'].includes(x.status)).length;const blocked=state.seats.filter(x=>x.status==='blocked').length;const avail=Math.max(0,total-booked-blocked);const set=(id,v)=>{const el=$(id);if(el)el.textContent=v};set('aTotal',total);set('aAvailable',avail);set('aBooked',booked);set('aOccupancy',(total?Math.round(booked/total*100):0)+'% occupancy');set('aReview',state.seats.filter(x=>x.review_status==='needs_review').length);set('aTiers',Object.keys(tiers).length);const st=$('organiserStatus');if(st)st.textContent=localStorage.getItem('seatai_token')?'Organiser: logged in':'Organiser: not logged in'}
+function updateStats(){updateAnalytics();const selected=selectedSeats();$('kTotal').textContent=state.seats.length;$('kRows').textContent=state.layout?new Set(state.seats.map(s=>s.row_index)).size:0;$('kSections').textContent=state.layout?new Set(state.seats.map(s=>s.section_id)).size:0;$('kSelected').textContent=selected.length;$('kReview').textContent=state.seats.filter(s=>s.review_status==='needs_review').length;$('kValue').textContent=money(selected.reduce((a,s)=>a+s.price,0))+' selected value';
  $('selectionSummary').textContent=selected.length?`${selected.length} seat(s) selected · ${money(selected.reduce((a,s)=>a+s.price,0))}`:'No seats selected.';
  $('selectionList').innerHTML=selected.slice(0,40).map(s=>`<div class="selection-item"><span>${s.section_name} · ${s.display_code}</span><strong>${s.tier} · ${money(s.price)}</strong></div>`).join('');
  const byTier={};state.seats.forEach(s=>{byTier[s.tier]=(byTier[s.tier]||0)+1});$('tierBars').innerHTML=Object.entries(byTier).map(([name,count])=>`<div class="bar-row"><div><span>${name}</span><span>${count} seats</span></div><div class="bar"><i style="width:${state.seats.length?count/state.seats.length*100:0}%;background:${themeColor(name)}"></i></div></div>`).join('')}
@@ -339,7 +370,7 @@ renderTierButtons();render();
 /* ===== v5 structural flow ===== */
 const flow={event:null,tickets:[],registrations:[],published:false,selectedTicketId:null,customerSeats:new Set(),eventSaved:false,seatingFinalised:false};
 const flowKey='seatai_demo_v5';
-function showView(name){['landingView','builderView','customerView','publicBookingView'].forEach(id=>$(id).classList.toggle('active',id===name));window.scrollTo({top:0,behavior:'smooth'})}
+function showView(name){['landingView','builderView','customerView','publicBookingView'].forEach(id=>$(id).classList.toggle('active',id===name));window.scrollTo({top:0,behavior:'smooth'});if(window.updateAnalytics)updateAnalytics()}
 function readEvent(){return{name:$('eventName').value.trim(),date:$('eventDate').value,time:$('eventTime').value,venue:$('eventVenue').value.trim(),city:$('eventCity').value.trim(),venueType:$('eventVenueType').value,organiser:$('eventOrganiser').value.trim(),description:$('eventDescription').value.trim()}}
 function writeEvent(e){if(!e)return;$('eventName').value=e.name||'';$('eventDate').value=e.date||'';$('eventTime').value=e.time||'';$('eventVenue').value=e.venue||'';$('eventCity').value=e.city||'';$('eventVenueType').value=e.venueType||'Circular stadium';$('eventOrganiser').value=e.organiser||'';$('eventDescription').value=e.description||''}
 function eventMeta(e){return e?`${e.date||'Date TBA'}${e.time?' · '+e.time:''} · ${e.venue||'Venue TBA'}${e.city?', '+e.city:''}`:'No event published yet'}
@@ -423,7 +454,7 @@ $('confirmRegistrationBtn').onclick=()=>{const t=selectedTicket(),qty=Math.max(1
  $('registrationSuccess').innerHTML=`<div class="success"><strong>Registration confirmed · ${ref}</strong><br>${registration.ticket} for ${name}<br>Seats: ${registration.seats.map(s=>`${s.section} ${s.code}`).join(', ')}<br>Total: ${money(registration.total)}</div>`;toast('Registration confirmed')};
 /* Keep ticket availability in sync after tier assignment */
 const originalUpdateStats=updateStats;updateStats=function(){originalUpdateStats();if(flow.tickets.length)renderTicketRows();updatePublishSummary()};
-flow.tickets=defaultTickets();loadFlow();if(!flow.tickets.length)flow.tickets=defaultTickets();renderTierButtons();renderTicketRows();updatePublishSummary();renderLanding();showView('landingView');
+flow.tickets=defaultTickets();loadFlow();if(!flow.tickets.length)flow.tickets=defaultTickets();renderTierButtons();renderTicketRows();updatePublishSummary();renderLanding();updateAnalytics();showView(location.hash==='#builder'?'builderView':'landingView');
 
 /* ===== v6 public-page refinement ===== */
 function fromPrice(){const prices=flow.tickets.filter(t=>t.status==='open'&&ticketAvailability(t)>0).map(t=>tiers[t.tier]?.price||0);return prices.length?Math.min(...prices):null}
