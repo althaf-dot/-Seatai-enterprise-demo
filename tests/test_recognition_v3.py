@@ -133,3 +133,21 @@ def test_sparse_round_grandstand_uses_rings_not_rows():
     assert layout["layout_geometry"] in {"circular_rings", "circular_stadium_rings"}
     assert layout["row_count"] == 3
     assert abs(layout["seat_count"] - total) <= 2
+
+
+def test_heading_letters_and_structure_not_counted_as_seats():
+    img = np.full((1000, 1600, 3), 255, dtype=np.uint8)
+    cv2.putText(img, "F1 FORMULA RACING", (260, 110), cv2.FONT_HERSHEY_SIMPLEX, 2.2, (10, 30, 70), 6)
+    cv2.putText(img, "MAIN GRANDSTAND", (430, 180), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (90, 90, 90), 3)
+    cv2.rectangle(img, (250, 240), (1350, 330), (225, 238, 250), -1)  # track structure
+    total = 0
+    for r in range(5):
+        for c in range(10):
+            x, y = 320 + c * 100, 430 + r * 100
+            cv2.rectangle(img, (x, y), (x + 64, y + 54), (0, 115, 200), -1)
+            cv2.rectangle(img, (x, y), (x + 64, y + 54), (0, 60, 110), 2)
+            total += 1
+    layout = recognise(img, "f1_heading_letters.png")
+    assert abs(layout["seat_count"] - total) <= 3
+    assert layout["diagnostics"]["letter_vs_seat_filter"]
+    assert isinstance(layout["structures"], list)

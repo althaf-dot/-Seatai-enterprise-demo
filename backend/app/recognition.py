@@ -189,6 +189,23 @@ def _score_candidates(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         if c["neighbours"] == 0 and len(candidates) > 12:
             continue
+        # Letters/digits are usually smaller than the repeated seat symbol,
+        # narrower or wider, and less filled than a seat glyph.  Reject
+        # that combination so heading/label letters are not counted as
+        # seats, while keeping genuine smaller accessible/VIP symbols
+        # that still look like filled seat shapes.
+        letter_like = (
+            size_ratio < 0.82
+            and c["cluster_support"] < 0.25
+            and c["fill"] < 0.86
+            and (c["fill"] < 0.72 or c["aspect"] < 0.9 or c["aspect"] > 1.25)
+        )
+        if letter_like:
+            c["rejected_reason"] = "letter_like"
+            continue
+        if size_ratio < 0.5 and c["score"] < 0.8:
+            c["rejected_reason"] = "much_smaller_than_seat_symbol"
+            continue
         filtered.append(c)
     return sorted(filtered, key=lambda c: (c["cy"], c["cx"]))
 
@@ -775,6 +792,68 @@ def _assign_text(seats: list[dict[str, Any]], extraction: dict[str, Any], scale:
     return {"heading": heading, "heading_bbox": heading_bbox, "venue_type": venue_type, "embedded_words": len(words)}
 
 
+def _detect_structures(rgb: np.ndarray, seats: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Approximate background structures (track/stage/screen/aisle blocks).
+
+    Basic by design: large filled regions that are not seats.  Seats stay
+    the priority; structures are context only (~60% is acceptable).
+    """
+    height, width = rgb.shape[:2]
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    border = np.concatenate([gray[0], gray[-1], gray[:, 0], gray[:, -1]])
+    dark_bg = float(np.median(border)) < 128
+    _, mask = cv2.threshold(gray, 0, 255, (cv2.THRESH_BINARY if dark_bg else cv2.THRESH_BINARY_INV) + cv2.THRESH_OTSU)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    seat_area = float(np.median([s["bbox"]["width"] * s["bbox"]["height"] for s in seats])) if seats else 900.0
+    structures = []
+    for contour in contours:
+        x, y, w, h = cv2.boundingRect(contour)
+        area = float(cv2.contourArea(contour))
+        if area < max(seat_area * 18, width * height * 0.004):
+            continue
+        if w > width * 0.96 and h > height * 0.96:
+            continue
+        # Skip regions that are mostly a cluster of seats.
+        inside = sum(1 for s in seats if x <= s["centre"][0] <= x + w and y <= s["centre"][1] <= y + h)
+        if inside > max(12, area / max(seat_area, 1) * 0.35):
+            continue
+        kind = "track_or_stage" if w > h * 1.6 or h > w * 1.6 else "structure_block"
+        structures.append({"kind": kind, "bbox": {"x": float(x), "y": float(y), "width": float(w), "height": float(h)},
+                           "confidence": 0.6, "source": "large_region_approximation"})
+    return sorted(structures, key=lambda s: -(s["bbox"]["width"] * s["bbox"]["height"]))[:12]
+
+
+def _exclude_text_region_seats(seats, heading_bbox, words):
+    """Drop seat candidates that sit on heading/embedded text."""
+    boxes = []
+    if heading_bbox:
+        boxes.append(heading_bbox)
+    for w in words or []:
+        if len(str(w.get("text", ""))) > 2:
+            boxes.append({"x": w["x"], "y": w["y"], "width": w["w"], "height": w["h"]})
+    if not boxes:
+        return seats, 0
+    kept, rejected = [], 0
+    for seat in seats:
+        cx, cy = seat["centre"]
+        hit = False
+        for b in boxes:
+            bx, by = float(b.get("x", 0)), float(b.get("y", 0))
+            bw, bh = float(b.get("width", b.get("w", 0))), float(b.get("height", b.get("h", 0)))
+            if bx - 4 <= cx <= bx + bw + 4 and by - 4 <= cy <= by + bh + 4:
+                # A real seat containing a small label is much larger than
+                # the word; a letter candidate is about word-sized.
+                if seat["bbox"]["width"] * seat["bbox"]["height"] < max(bw * bh, 1) * 2.2:
+                    hit = True
+                    break
+        if hit:
+            rejected += 1
+        else:
+            kept.append(seat)
+    return kept, rejected
+
+
 def build_recognised_layout(
     *,
     rgb: np.ndarray,
@@ -840,6 +919,19 @@ def build_recognised_layout(
         _assign_rows(seats)
         _assign_sections(seats, width, height)
     text_info = _assign_text(seats, extraction, render_scale, width, height)
+    seats, text_rejected = _exclude_text_region_seats(
+        seats, text_info.get("heading_bbox"), _words_in_render_space(extraction, render_scale)
+    )
+    if text_rejected:
+        for i, seat in enumerate(seats, start=1):
+            seat["seat_id"] = f"seat_{i:06d}"
+        circular = _circular_geometry(seats, width, height)
+        layout_geometry = "circular_rings" if circular else "rows"
+        if circular:
+            _assign_circular_rows_and_sections(seats, circular)
+        else:
+            _assign_rows(seats)
+            _assign_sections(seats, width, height)
     # Heading: embedded PDF text first; OCR the rendered page/image next
     # (Canva PDFs/images often have no embedded text); filename last.
     ocr_info = {"available": False, "heading": None, "bbox": None, "confidence": None, "attempts": 0}
@@ -881,6 +973,7 @@ def build_recognised_layout(
         "section_count": sections,
         "review_count": sum(1 for s in seats if s["review_status"] == "needs_review"),
         "seats": seats,
+        "structures": _detect_structures(rgb, seats),
         "diagnostics": {
             **diagnostics,
             "pdf_vector_seat_candidates": len(vector_seats),
@@ -889,6 +982,8 @@ def build_recognised_layout(
             "heading_ocr_attempts": ocr_info.get("attempts", 0),
             "heading_confidence": ocr_info.get("confidence"),
             "chosen_source": source,
+            "text_region_seats_rejected": text_rejected,
+            "letter_vs_seat_filter": "repeated_shape_size_cluster_plus_text_region_exclusion",
             "layout_geometry": layout_geometry,
             "angular_coverage": circular["angular_coverage"] if circular else None,
             "inner_hole_ratio": circular["inner_hole_ratio"] if circular else None,

@@ -33,7 +33,7 @@ def test_refined_public_structure_patterns():
 
 def test_v7_staged_editor_upload_paste_and_output():
     # Clear staged stepper: Event -> Upload -> Output -> Design -> Tickets -> Publish
-    for step in ["event", "upload", "output", "design", "tickets", "publish"]:
+    for step in ["event", "tickets", "upload", "design", "publish"]:
         assert f'data-step="{step}"' in HTML
     assert "showSeatingStage" in HTML
     # Prominent upload path: drag/drop, choose file, Ctrl+V and paste button
@@ -49,7 +49,7 @@ def test_v7_staged_editor_upload_paste_and_output():
         assert marker in HTML
     # Recognised output stage with rotate/flip/re-recognise and continue
     for marker in [
-        "3. Check seats",
+        "Check seats",
         'id="outputSummary"',
         'id="outputRotate90Btn"',
         'id="outputFlip180Btn"',
@@ -87,12 +87,12 @@ def test_v7_seat_shapes_themes_and_simplified_controls():
 
 
 def test_v8_landing_page_builder_stage_and_preview():
-    for step in ["event", "upload", "output", "design", "tickets", "landing", "publish"]:
+    for step in ["event", "tickets", "upload", "design", "landing", "publish"]:
         assert f'data-step="{step}"' in HTML
     # Landing builder sits before Publish in the staged flow
     assert HTML.index('id="landingBuilderPanel"') < HTML.index('id="publishPanel"')
     for marker in [
-        "6. Event page",
+        "5. Event page",
         'id="landingHeader"', 'id="landingTitle"', 'id="landingSubtitle"',
         'id="landingDescription"', 'id="landingRegisterText"', "Register Now",
         'id="landingContactName"', 'id="landingContactPhone"', 'id="landingContactEmail"',
@@ -159,8 +159,8 @@ def test_v8_simple_customer_ux_no_clutter():
 
 def test_v9_simple_ui_declutter():
     # Plain short stage labels, one primary Continue per stage, secondary Back links
-    for marker in ["1. Event", "2. Upload", "3. Check seats", "4. Design seats",
-                   "5. Tickets", "6. Event page", "7. Publish",
+    for marker in ["1. Event", "2. Tickets", "3. Upload", "4. Design seats",
+                   "5. Event page", "6. Publish",
                    "Follow the steps. One thing at a time.", "back-link",
                    "Done — Continue"]:
         assert marker in HTML
@@ -223,7 +223,7 @@ def test_professional_taskbar_analytics_and_entry_pages():
 
 
 def test_no_dummy_heading_data_zoom_bar_and_more_shapes():
-    for marker in ['SeatAI Event Builder', 'id="zoomSlider"', 'id="zoomInBtn"',
+    for marker in ['New Event', 'id="zoomSlider"', 'id="zoomInBtn"',
                    'id="zoomOutBtn"', 'id="zoomFitBtn"', 'function setZoomPercent',
                    'Wheel/trackpad scrolling must not resize the map',
                    'data-seat-shape="square"', 'data-seat-shape="diamond"',
@@ -283,3 +283,42 @@ def test_recognised_heading_ocr_display_and_edit():
     assert "Recognised heading (editable)" in html
     assert "ocr_tesseract" in html
     assert "Heading read by OCR from your plan" in html
+
+
+def test_three_updates_order_heading_landing_and_zero_qty():
+    steps = ['data-step="event"', 'data-step="tickets"', 'data-step="upload"',
+             'data-step="design"', 'data-step="landing"', 'data-step="publish"']
+    positions = [HTML.index(step) for step in steps]
+    assert positions == sorted(positions)
+    assert 'data-step="output"' not in HTML
+    for marker in ["Ticket colour", 'data-field="color"', "Set tickets and colours now",
+                   "goStep('tickets')", "showSeatingStage('upload')"]:
+        assert marker in HTML, marker
+    # Heading: cleared event name -> New Event, never filename/layout gibberish
+    assert "name||'New Event'" in HTML
+    assert 'id="venueTitle">New Event<' in HTML
+    # Event page auto-fetch + venue/location editable
+    for marker in ["syncLandingFromEvent", 'id="eventLocation"', 'id="landingVenue"',
+                   'id="landingLocation"', "setIf('landingTitle',e.name)"]:
+        assert marker in HTML, marker
+    # Customer quantity defaults to 0 everywhere, +/- only
+    assert 'id="customerQty" value="0" min="0"' in HTML
+    assert 'id="publicQty" value="0"' in HTML
+    assert "qty:0" in HTML
+    assert "Add ticket quantity with + first" in HTML
+    assert "qty>0&&seats.length===qty" in HTML
+
+
+def test_quick_tier_assignment_presets():
+    for marker in ["Quick assign", 'data-quick-assign="selected"',
+                   'data-quick-assign="alternate_seats"',
+                   'data-quick-assign="alternate_rows"',
+                   'data-quick-assign="front_rows"',
+                   'data-quick-assign="back_rows"',
+                   'data-quick-assign="section"',
+                   'data-quick-assign="whole"',
+                   'id="quickRowCount"',
+                   "Preset: Front = Premium, Back = Standard",
+                   'id="undoAssignBtn"', 'id="resetAssignBtn"',
+                   "function quickAssign", "function assignTierToSeats"]:
+        assert marker in HTML, marker
