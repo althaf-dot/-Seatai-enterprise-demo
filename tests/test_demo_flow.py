@@ -65,7 +65,7 @@ def test_v7_seat_shapes_themes_and_simplified_controls():
     for shape in ["traditional", "polygon", "round"]:
         assert f'data-seat-shape="{shape}"' in HTML
     assert "seatShape:'polygon'" in HTML
-    assert "Traditional Seat" in HTML
+    assert "Traditional" in HTML
     assert "Recommended · recognised shape" in HTML
     # At least three themes
     for theme in ["midnight", "classic", "royal"]:
@@ -175,7 +175,7 @@ def test_v9_simple_ui_declutter():
     assert "body.simple-landing .basket-pill" in HTML
     assert "body.simple-landing #siteFooter" in HTML
     # Design default: shape + suggested tiers + apply; theme/custom collapsed
-    assert "More options — seat shape &amp; theme" in HTML
+    assert "More options — theme" in HTML
     assert "More options — bulk presets" in HTML
     assert "Apply Suggested Tiers" in HTML and "Apply tier" in HTML
     # Landing builder default fields visible, font/colour collapsed
@@ -369,12 +369,12 @@ def test_clean_layout_serialize_and_simple_design_view():
     assert 'id="bulkOkBtn"' in HTML and "OK — Apply ticket" in HTML
     assert 'id="bulkSelectionSummary"' in HTML
     assert "More options — bulk presets" in HTML
-    assert "More options — seat shape &amp; theme" in HTML
+    assert "More options — theme" in HTML
     # 3-step order in the panel: select -> ticket -> OK, presets after OK
     assert HTML.index("1. Select ring / row / seats") < HTML.index('id="tierButtons"')
     assert HTML.index('id="tierButtons"') < HTML.index('id="bulkOkBtn"')
     assert HTML.index('id="bulkOkBtn"') < HTML.index("More options — bulk presets")
-    assert HTML.index('id="bulkOkBtn"') < HTML.index('id="seatShapeGrid"')
+    assert HTML.index('id="bulkOkBtn"') < HTML.index('id="seatShapeGridVisible"')
 
 
 def test_visible_seat_shape_selector_and_serials():
@@ -397,7 +397,7 @@ def test_output_matches_input_oval_no_overlap_centre_serials():
                    "seatSerialLabel(s,state.showLabels,!!mark)",
                    "seatSerialLabel(s,false,booked||chosen)",
                    "seatSerialLabel(seat,false,booked||selected)",
-                   "facing_angle", "s.facing_angle-90",
+                   "facing_angle", "s.facing_angle",
                    "const aspect=Math.min(2.2,Math.max(0.55,(b.width-unit)",
                    "ry=rx/aspect",
                    "'RACE TRACK'", "'TRACK / STAGE'",
@@ -407,3 +407,12 @@ def test_output_matches_input_oval_no_overlap_centre_serials():
     # Cardinal labels are placed outside the seat bounds, not as panels
     assert "key==='NORTH'" in HTML and "b.minY-unit*0.95" in HTML
     assert "key==='EAST'" in HTML and "b.maxX+unit*1.05" in HTML
+
+
+def test_serial_labels_upright_no_duplicate_shape_panel():
+    html = HTML
+    assert 'seat-serial-wrap' in html
+    assert 'textLength' not in html.split('function seatSerialLabel')[1].split('function centreStageLabel')[0]
+    assert 'More options — seat shape &amp; theme' not in html
+    assert html.count('data-seat-shape="') == 7
+    assert 'seatShapeGridVisible' in html

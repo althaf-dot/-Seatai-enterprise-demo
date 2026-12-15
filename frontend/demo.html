@@ -293,7 +293,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 <h4 style="margin:16px 0 6px">3. OK — apply</h4>
 <div class="notice" id="bulkSelectionSummary">No seats selected yet. Select a ring/row, choose a ticket, then tap OK.</div>
 <button class="btn primary full" id="bulkOkBtn" type="button" style="font-size:18px;padding:14px">OK — Apply ticket</button>
-<h4 style="margin:16px 0 6px">Seat shape</h4><div class="shape-grid" id="seatShapeGridVisible" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+<h4 style="margin:16px 0 6px">Seat shape</h4><div style="font-size:12px;opacity:.8;margin-bottom:6px">Polygon — Recommended · recognised shape. Serial labels stay upright.</div><div class="shape-grid" id="seatShapeGridVisible" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
 <button class="shape-btn" data-seat-shape="traditional" type="button"><span class="shape-icon">🪑</span>Traditional</button>
 <button class="shape-btn active" data-seat-shape="polygon" type="button"><span class="shape-icon">⬟</span>Polygon</button>
 <button class="shape-btn" data-seat-shape="round" type="button"><span class="shape-icon">●</span>Round</button>
@@ -325,19 +325,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 <button class="btn full" id="applyTierBtn" type="button">Apply tier</button>
 <div class="bars" id="tierBars"></div></details></section>
 
-<section class="card panel design-only" id="designStagePanel"><details class="more-options"><summary>More options — seat shape &amp; theme</summary><div class="field"><label>Seat shape</label><div class="shape-grid" id="seatShapeGrid">
-<button class="shape-btn" data-seat-shape="traditional"><span class="shape-icon">🪑</span>Traditional Seat<small>Classic chair symbol</small></button>
-<button class="shape-btn active" data-seat-shape="polygon"><span class="shape-icon">⬟</span>Polygon<small>Recommended · recognised shape</small></button>
-<button class="shape-btn" data-seat-shape="round"><span class="shape-icon">●</span>Round<small>Circle symbol</small></button>
-<button class="shape-btn" data-seat-shape="square"><span class="shape-icon">■</span>Square<small>Block symbol</small></button>
-<button class="shape-btn" data-seat-shape="diamond"><span class="shape-icon">◆</span>Diamond<small>Diamond symbol</small></button>
-<button class="shape-btn" data-seat-shape="hexagon"><span class="shape-icon">⬡</span>Hexagon<small>Hexagon symbol</small></button>
-<button class="shape-btn" data-seat-shape="chair"><span class="shape-icon">🪑</span>Chair<small>Chair symbol</small></button></div></div>
-<details class="more-options"><summary>More options — theme</summary><div class="field"><label>Theme / design</label><div class="theme-grid" id="seatThemeGrid">
+<section class="card panel design-only" id="designStagePanel"><details class="more-options"><summary>More options — theme</summary><div class="field"><label>Theme / design</label><div class="theme-grid" id="seatThemeGrid">
 <button class="theme-btn active" data-seat-theme="midnight"><span class="theme-swatch"><i style="background:#f59e0b"></i><i style="background:#a78bfa"></i><i style="background:#38bdf8"></i></span>Midnight<small>Dark stage</small></button>
 <button class="theme-btn" data-seat-theme="classic"><span class="theme-swatch"><i style="background:#b45309"></i><i style="background:#6d28d9"></i><i style="background:#0369a1"></i></span>Classic Light<small>Bright hall</small></button>
 <button class="theme-btn" data-seat-theme="royal"><span class="theme-swatch"><i style="background:#facc15"></i><i style="background:#e879f9"></i><i style="background:#22d3ee"></i></span>Royal Gold<small>Premium event</small></button></div></div>
-</details></details><div class="stage-nav"><button class="btn back-link" id="designBackBtn">← Back</button></div><div id="finaliseSlot"></div></section>
+</details><div class="stage-nav"><button class="btn back-link" id="designBackBtn">← Back</button></div><div id="finaliseSlot"></div></section>
 
 <section class="card panel design-only" style="margin-top:16px"><h3>Select seats</h3><p>Pick a pattern, then select.</p>
 <details class="more-options"><summary>More options</summary><div class="field"><label>Scope</label><select id="scopeSelect"><option value="all">All recognised seats</option><option value="section">Selected seat’s section</option><option value="row">Selected seat’s row</option></select></div>
@@ -420,9 +412,11 @@ function seatShapeElement(s,cls,fill,title,useOriginal=false){const shape=useOri
  if(shape==='round'){const r=Math.max(2,Math.min(s.bbox.width,s.bbox.height)/2);return `<circle class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" cx="${s.centre[0]}" cy="${s.centre[1]}" r="${r}" fill="${fill}"><title>${title}</title></circle>`}
  if(shape==='square'){const r=Math.min(s.bbox.width,s.bbox.height)/2;return `<rect class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" x="${s.centre[0]-r}" y="${s.centre[1]-r}" width="${r*2}" height="${r*2}" rx="${r*.18}" fill="${fill}"><title>${title}</title></rect>`}
  if(shape==='diamond'||shape==='hexagon'){const r=Math.min(s.bbox.width,s.bbox.height)/2,cx=s.centre[0],cy=s.centre[1];const pts=shape==='diamond'?`${cx},${cy-r} ${cx+r},${cy} ${cx},${cy+r} ${cx-r},${cy}`:Array.from({length:6},(_,i)=>{const a=Math.PI/3*i-Math.PI/2;return `${cx+r*Math.cos(a)},${cy+r*Math.sin(a)}`}).join(' ');return `<polygon class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" points="${pts}" fill="${fill}"><title>${title}</title></polygon>`}
- if(shape==='chair'||shape==='traditional'){const c=seatCentre(s);const rot=s.facing_angle!=null?s.facing_angle-90:0;
+ if(shape==='chair'||shape==='traditional'){const c=seatCentre(s);const a=(s.facing_angle!=null?s.facing_angle:-90)*Math.PI/180;
   const path=`<path class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" d="${traditionalPath(s)}" fill="${fill}"><title>${title}</title></path>`;
-  return rot?`<g transform="rotate(${rot.toFixed(1)} ${c[0]} ${c[1]})">${path}</g>`:path}
+  const r=Math.min(s.bbox.width,s.bbox.height)*0.62,px=c[0]+r*Math.cos(a),py=c[1]+r*Math.sin(a);
+  const pointer=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${Math.max(1.6,Math.min(s.bbox.width,s.bbox.height)*0.09).toFixed(1)}" fill="#fff" opacity="0.9" pointer-events="none"/>`;
+  return `<g>${path}${pointer}</g>`}
  return `<polygon class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" points="${seatPoints(s)}" fill="${fill}"><title>${title}</title></polygon>`}
 /* Auto-fit helpers: fill the map with the recognised seats, not the whole plan page */
 function seatCentre(s){return s.centre||[s.bbox.x+s.bbox.width/2,s.bbox.y+s.bbox.height/2]}
@@ -448,7 +442,8 @@ function seatSerialLabel(s,large=false,below=false){const code=s.serial_code||s.
  const c=seatCentre(s),w=s.bbox.width,h=s.bbox.height;
  const fs=large?Math.max(9,Math.min(w,h)*0.36):Math.max(7,Math.min(w,h)*0.28);
  const y=below?c[1]+h*0.82:c[1];
- return `<text class="seat-serial${below?' below':''}" x="${c[0]}" y="${y}" font-size="${fs.toFixed(1)}" textLength="${Math.min(w*0.96,String(code).length*fs*0.64).toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(code)}</text>`}
+ const tw=Math.min(w*1.25,String(code).length*fs*0.62+6),th=fs*1.25;
+ return `<g class="seat-serial-wrap" transform="translate(${c[0]} ${y})"><rect x="${(-tw/2).toFixed(1)}" y="${(-th/2).toFixed(1)}" width="${tw.toFixed(1)}" height="${th.toFixed(1)}" rx="${(th/2).toFixed(1)}" fill="rgba(4,16,31,.55)" pointer-events="none"/><text class="seat-serial${below?' below':''}" x="0" y="0" font-size="${fs.toFixed(1)}">${esc(code)}</text></g>`}
 function centreStageLabel(){const l=state.layout||{};
  const hay=`${l.heading||''} ${l.venue_type||''} ${state.centreLabelHint||''}`.toLowerCase();
  if(/race|track|circuit|grandstand|formula/.test(hay))return'RACE TRACK';
