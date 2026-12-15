@@ -307,6 +307,13 @@ def test_three_updates_order_heading_landing_and_zero_qty():
     assert "qty:0" in HTML
     assert "Add ticket quantity with + first" in HTML
     assert "qty>0&&seats.length===qty" in HTML
+    # Selecting a ticket never sets a number: switching resets to 0, only +/- changes it
+    assert 'id="customerQty" value="0" min="0" max="10" readonly' in HTML
+    assert "function resetCustomerQty()" in HTML
+    assert "if(flow.selectedTicketId!==b.dataset.selectTicket)resetCustomerQty()" in HTML
+    assert "(switching?0:(+$('customerQty').value||0))+(+b.dataset.qty)" in HTML
+    assert "resetCustomerQty();publicBooking.qty=0" in HTML
+    assert "name==='customerView'&&!$('customerView').classList.contains('active')" in HTML
 
 
 def test_quick_tier_assignment_presets():

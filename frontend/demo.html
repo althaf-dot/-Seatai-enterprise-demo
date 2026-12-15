@@ -219,7 +219,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
  <div class="nav" style="max-width:none"><div class="brand"><div class="logo">SA</div><div><h1>SeatAI Events</h1><p>Customer registration</p></div></div><button class="btn" id="customerBackBtn">← Event page</button></div>
  <div class="top" style="margin-top:28px"><div><h2 id="customerEventTitle">Register</h2><p id="customerEventMeta"></p></div></div>
  <section class="card panel"><h3>1. Choose your ticket</h3><p>Pick a ticket type. You will choose your seat next.</p><div class="ticket-table" id="customerTickets"></div>
- <div class="grid2"><div class="field"><label>Quantity</label><input type="number" id="customerQty" value="0" min="0" max="10"></div><div class="field"><label>Selected seats</label><input id="customerSeatSummary" readonly value="No seat selected yet"></div></div></section>
+ <div class="grid2"><div class="field"><label>Quantity</label><input type="number" id="customerQty" value="0" min="0" max="10" readonly title="Use + / − on your ticket to change quantity"></div><div class="field"><label>Selected seats</label><input id="customerSeatSummary" readonly value="No seat selected yet"></div></div></section>
  <section class="card" style="margin-top:16px"><div class="card-head"><div><h3>2. Choose your seat</h3><p id="customerMapHint">Choose a ticket type first.</p></div></div><div class="seat-map-shell"><div class="orientation-bar">▲ Screen / Track this way</div><div class="orientation-note">Orientation guide only — seats are shown from the approved recognised layout. <button class="chip active" id="customerCleanToggleBtn" type="button">Clean layout: On</button></div><svg class="customer-map" id="customerMap" viewBox="0 0 1100 700" role="img" aria-label="Seat layout"></svg></div><div class="legend" id="customerLegend"></div><div class="booking-bar" id="bookingBar"><div id="bookingSummary">Select a ticket type and seat(s) to continue.</div><button class="btn primary" id="bookingContinueBtn">Continue →</button></div></section>
  <section class="card panel" id="registrationDetails" style="margin-top:16px"><h3>3. Your details</h3><p>Your name, phone and email.</p><div class="grid3"><div class="field"><label>Full name *</label><input id="customerName" autocomplete="name" placeholder="Your name"></div><div class="field"><label>Phone number *</label><input id="customerPhone" type="tel" autocomplete="tel" placeholder="+91 98765 43210"></div><div class="field"><label>Email *</label><input id="customerEmail" type="email" autocomplete="email" placeholder="you@example.com"></div></div>
  <div class="summary" id="customerSummary"></div><button class="btn primary full" id="confirmRegistrationBtn" style="margin-top:14px">Confirm Registration</button><div id="registrationSuccess" style="margin-top:14px"></div></section>
@@ -715,7 +715,8 @@ renderTierButtons();render();
 /* ===== v5 structural flow ===== */
 const flow={event:null,tickets:[],registrations:[],published:false,selectedTicketId:null,customerSeats:new Set(),eventSaved:false,seatingFinalised:false};
 const flowKey='seatai_demo_v10';
-function showView(name){['landingView','builderView','customerView','publicBookingView'].forEach(id=>$(id).classList.toggle('active',id===name));window.scrollTo({top:0,behavior:'smooth'});if(window.updateAnalytics)updateAnalytics()}
+function resetCustomerQty(){const el=$('customerQty');if(el)el.value=0;flow.customerSeats.clear()}
+function showView(name){if(name==='customerView'&&!$('customerView').classList.contains('active'))resetCustomerQty();['landingView','builderView','customerView','publicBookingView'].forEach(id=>$(id).classList.toggle('active',id===name));window.scrollTo({top:0,behavior:'smooth'});if(window.updateAnalytics)updateAnalytics()}
 function readEvent(){return{name:$('eventName').value.trim(),date:$('eventDate').value,time:$('eventTime').value,venue:$('eventVenue').value.trim(),city:$('eventCity').value.trim(),location:$('eventLocation')?.value.trim()||'',venueType:$('eventVenueType').value,organiser:$('eventOrganiser').value.trim(),description:$('eventDescription').value.trim()}}
 function writeEvent(e){if(!e)return;$('eventName').value=e.name||'';$('eventDate').value=e.date||'';$('eventTime').value=e.time||'';$('eventVenue').value=e.venue||'';$('eventCity').value=e.city||'';if($('eventLocation'))$('eventLocation').value=e.location||'';$('eventVenueType').value=e.venueType||'Circular stadium';$('eventOrganiser').value=e.organiser||'';$('eventDescription').value=e.description||''}
 function eventMeta(e){return e?`${e.date||'Date TBA'}${e.time?' · '+e.time:''} · ${e.venue||'Venue TBA'}${e.location?', '+e.location:(e.city?', '+e.city:'')}`:'No event published yet'}
@@ -777,7 +778,7 @@ function renderCustomer(){const e=flow.event;if(!e)return;$('customerEventTitle'
  const open=flow.tickets.filter(t=>t.status==='open');
  if(!selectedTicket()&&open.length)flow.selectedTicketId=open[0].id;
  $('customerTickets').innerHTML=open.map(t=>`<div class="ticket-card ${t.id===flow.selectedTicketId?'active':''}" data-ticket="${t.id}"><div class="eyebrow">${t.audience}</div><h3>${t.name}</h3><p>${t.description||''}</p><p><strong style="color:white">${money(tiers[t.tier]?.price||0)}</strong> · ${t.tier} seating</p><p>${ticketAvailability(t)} available</p></div>`).join('')||'<p>No open tickets.</p>';
- document.querySelectorAll('[data-ticket]').forEach(card=>card.onclick=()=>{flow.selectedTicketId=card.dataset.ticket;flow.customerSeats.clear();renderCustomer()});
+ document.querySelectorAll('[data-ticket]').forEach(card=>card.onclick=()=>{if(flow.selectedTicketId!==card.dataset.ticket)resetCustomerQty();flow.selectedTicketId=card.dataset.ticket;renderCustomer()});
  renderCustomerMap();updateCustomerSummary()}
 function renderCustomerMap(){const svg=$('customerMap');if(!state.layout){svg.innerHTML='';return}const w=state.layout.coordinate_space.width,h=state.layout.coordinate_space.height;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);const t=selectedTicket();
  $('customerMapHint').textContent=t?`Select ${$('customerQty').value} ${t.tier} seat(s). Other tiers are faded.`:'Choose a ticket type first.';
@@ -797,7 +798,7 @@ $('confirmRegistrationBtn').onclick=()=>{const t=selectedTicket(),qty=Math.max(0
  const seats=state.seats.filter(s=>flow.customerSeats.has(s.seat_id));const ref='CE-'+Date.now().toString(36).toUpperCase();
  seats.forEach(s=>{s.status='occupied';s.booked_by=name;s.booking_ref=ref});
  const registration={ref,event:flow.event?.name,ticket:t.name,audience:t.audience,tier:t.tier,seats:seats.map(s=>({section:s.section_name,code:s.display_code,row:s.row_index,position:s.position_in_row,price:s.price})),total:seats.reduce((a,s)=>a+s.price,0),customer:{name,email,phone:$('customerPhone').value.trim()},created_at:new Date().toISOString()};
- flow.registrations.push(registration);flow.customerSeats.clear();saveFlow();render();renderTicketRows();renderCustomer();
+ flow.registrations.push(registration);resetCustomerQty();saveFlow();render();renderTicketRows();renderCustomer();
  $('registrationSuccess').innerHTML=`<div class="success"><strong>Registration confirmed · ${ref}</strong><br>${registration.ticket} for ${name}<br>Seats: ${registration.seats.map(s=>`${s.section} ${s.code}`).join(', ')}<br>Total: ${money(registration.total)}</div>`;toast('Registration confirmed')};
 /* Keep ticket availability in sync after tier assignment */
 const originalUpdateStats=updateStats;updateStats=function(){originalUpdateStats();if(flow.tickets.length)renderTicketRows();updatePublishSummary()};
@@ -832,9 +833,9 @@ renderCustomer=function(){renderCustomerV5();const open=flow.tickets.filter(t=>t
  <div><strong>${money(tiers[t.tier]?.price||0)}</strong><div style="color:var(--muted)">per person</div></div>
  <div class="qty-stepper"><button data-qty="-1" data-ticket="${t.id}">−</button><input value="${t.id===flow.selectedTicketId?qty:0}" readonly><button data-qty="1" data-ticket="${t.id}">+</button></div>
  <button class="btn ${t.id===flow.selectedTicketId?'primary':''}" data-select-ticket="${t.id}">${t.id===flow.selectedTicketId?'Selected':'Add / Select'}</button></div>`).join('')||'<p>No open tickets.</p>';
- document.querySelectorAll('[data-select-ticket]').forEach(b=>b.onclick=()=>{flow.selectedTicketId=b.dataset.selectTicket;flow.customerSeats.clear();renderCustomer()});
- document.querySelectorAll('[data-qty]').forEach(b=>b.onclick=()=>{if(flow.selectedTicketId!==b.dataset.ticket){flow.selectedTicketId=b.dataset.ticket;flow.customerSeats.clear()}
-  $('customerQty').value=Math.min(10,Math.max(0,(+$('customerQty').value||0)+(+b.dataset.qty)));$('customerQty').dispatchEvent(new Event('change'));renderCustomer()});
+ document.querySelectorAll('[data-select-ticket]').forEach(b=>b.onclick=()=>{if(flow.selectedTicketId!==b.dataset.selectTicket)resetCustomerQty();flow.selectedTicketId=b.dataset.selectTicket;renderCustomer()});
+ document.querySelectorAll('[data-qty]').forEach(b=>b.onclick=()=>{const switching=flow.selectedTicketId!==b.dataset.ticket;if(switching){resetCustomerQty();flow.selectedTicketId=b.dataset.ticket}
+  $('customerQty').value=Math.min(10,Math.max(0,(switching?0:(+$('customerQty').value||0))+(+b.dataset.qty)));$('customerQty').dispatchEvent(new Event('change'));renderCustomer()});
  $('basketCount').textContent=flow.customerSeats.size};
 renderLanding();
 /* ===== v7 simplified staged editor wiring ===== */
@@ -989,7 +990,7 @@ $('confirmRegistrationBtn').onclick=()=>{const t=selectedTicket(),qty=Math.max(0
  const seats=state.seats.filter(s=>flow.customerSeats.has(s.seat_id));const ref='CE-'+Date.now().toString(36).toUpperCase();
  seats.forEach(s=>{s.status='occupied';s.booked_by=name;s.booking_ref=ref});
  const registration={ref,event:flow.event?.name,ticket:t.name,audience:t.audience,tier:t.tier,seats:seats.map(s=>({section:s.section_name,code:s.display_code,row:s.row_index,position:s.position_in_row,price:s.price})),total:seats.reduce((a,s)=>a+s.price,0),customer:{name,phone,email},created_at:new Date().toISOString()};
- flow.registrations.push(registration);flow.customerSeats.clear();saveFlow();render();renderTicketRows();renderCustomer();
+ flow.registrations.push(registration);resetCustomerQty();saveFlow();render();renderTicketRows();renderCustomer();
  $('registrationSuccess').innerHTML=`<div class="success"><strong>Registration confirmed · ${ref}</strong><br>${esc(registration.ticket)} for ${esc(name)}<br>Seats: ${registration.seats.map(s=>`${esc(s.section)} ${esc(s.code)}`).join(', ')}<br>Total: ${money(registration.total)}</div>`;toast('Registration confirmed')};
 /* Publish summary + suggested tiers refresh */
 const updatePublishSummaryV7=updatePublishSummary;
@@ -1173,6 +1174,7 @@ $('publicConfirmBtn').onclick=async()=>{
   publicBooking.selected.clear();await loadPublicBookingKeepConfirmation();
  }catch(err){toast(err.message);loadPublicBooking()}};
 async function loadPublicBookingKeepConfirmation(){const html=$('publicConfirmation').innerHTML;await loadPublicBooking();$('publicConfirmation').innerHTML=html}
+resetCustomerQty();publicBooking.qty=0;if($('publicQty'))$('publicQty').value=0;
 loadPublicBooking();
 
 </script></body></html>
