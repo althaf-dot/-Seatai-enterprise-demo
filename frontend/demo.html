@@ -861,12 +861,13 @@ function assignTierToSeats(seats,tierForm){if(!state.seats.length)return toast('
  seats.forEach(s=>{s.tier=t.name;s.price=t.price});state.selected=new Set(seats.map(s=>s.seat_id));
  renderTierButtons();render();renderTicketRows();updatePublishSummary();updateQuickAssignPreview();saveFlow(false);
  toast(`${t.name} assigned to ${seats.length} seats`)}
-function ringRowGroups(){const groups=new Map();state.seats.forEach(s=>{const k=s.row_index;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s)});return [...groups.entries()].sort((a,b)=>a[0]-b[0])}
+function ringRowKey(s){return isRingLayout()?(s.ring_index??s.row_index):s.row_index}
+function ringRowGroups(){const groups=new Map();state.seats.forEach(s=>{const k=ringRowKey(s);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s)});return [...groups.entries()].sort((a,b)=>a[0]-b[0])}
 function isRingLayout(){return !!(state.layout&&state.layout.layout_geometry&&state.layout.layout_geometry.includes('rings'))}
-function selectRingRow(rowIndex){const seats=state.seats.filter(s=>s.row_index===rowIndex);if(!seats.length)return;state.selected=new Set(seats.map(s=>s.seat_id));syncEditor();render();toast(`${isRingLayout()?'Ring':'Row'} ${rowIndex} selected — ${seats.length} seats. Now tap Apply tier.`)}
+function selectRingRow(rowIndex){const seats=state.seats.filter(s=>ringRowKey(s)===rowIndex);if(!seats.length)return;state.selected=new Set(seats.map(s=>s.seat_id));syncEditor();render();toast(`${isRingLayout()?'Ring':'Row'} ${rowIndex} selected — ${seats.length} seats. Now tap Apply tier.`)}
 function renderRingRowButtons(){const box=$('ringRowButtons');if(!box)return;const label=isRingLayout()?'Ring':'Row';const title=$('ringRowTitle');if(title)title.textContent=`Select ${label.toLowerCase()} / row`;if(!state.seats.length){box.innerHTML='<span style="opacity:.75">Upload a plan to see rings/rows here.</span>';return}
  const groups=ringRowGroups();box.innerHTML=groups.map(([row,seats])=>{const active=state.selected.size===seats.length&&seats.every(s=>state.selected.has(s.seat_id));return `<button type="button" class="ring-row-btn ${active?'active':''}" data-ring-row="${row}">${label} ${row} <small>(${seats.length} seats)</small></button>`}).join('')+`<button type="button" class="ring-row-btn" data-ring-row="alternate">Alternate ${label.toLowerCase()}s</button>`;
- box.querySelectorAll('[data-ring-row]').forEach(b=>b.onclick=()=>{if(b.dataset.ringRow==='alternate'){const rows=groups.map(g=>g[0]);const seats=state.seats.filter(s=>rows.indexOf(s.row_index)%2===0);state.selected=new Set(seats.map(s=>s.seat_id));syncEditor();render();toast(`Alternate ${label.toLowerCase()}s selected — ${seats.length} seats`)}else selectRingRow(+b.dataset.ringRow)})}
+ box.querySelectorAll('[data-ring-row]').forEach(b=>b.onclick=()=>{if(b.dataset.ringRow==='alternate'){const rows=groups.map(g=>g[0]);const seats=state.seats.filter(s=>rows.indexOf(ringRowKey(s))%2===0);state.selected=new Set(seats.map(s=>s.seat_id));syncEditor();render();toast(`Alternate ${label.toLowerCase()}s selected — ${seats.length} seats`)}else selectRingRow(+b.dataset.ringRow)})}
 function quickAssign(method){const rows=[...new Set(state.seats.map(s=>s.row_index))].sort((a,b)=>a-b);
  const n=Math.min(rows.length,Math.max(1,+$('quickRowCount').value||3));
  const first=selectedSeats()[0];let seats=[];

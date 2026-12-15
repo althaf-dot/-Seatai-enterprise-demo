@@ -196,12 +196,21 @@ def _score_candidates(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
         # that still look like filled seat shapes.
         letter_like = (
             size_ratio < 0.82
-            and c["cluster_support"] < 0.25
+            and c["cluster_support"] < 0.40
             and c["fill"] < 0.86
             and (c["fill"] < 0.72 or c["aspect"] < 0.9 or c["aspect"] > 1.25)
         )
         if letter_like:
             c["rejected_reason"] = "letter_like"
+            continue
+        # Bold heading letters (O/C/D/Q) are almost seat-shaped but much
+        # smaller than the dominant seat symbol and lack its repeated-size
+        # cluster; merged letter pairs are wide, sparse and unclustered.
+        if (
+            (size_ratio < 0.68 and c["cluster_support"] < 0.40 and c["fill"] < 0.90)
+            or (c["cluster_support"] < 0.10 and c["fill"] < 0.70 and size_ratio < 1.05)
+        ):
+            c["rejected_reason"] = "heading_letter_like"
             continue
         if size_ratio < 0.5 and c["score"] < 0.8:
             c["rejected_reason"] = "much_smaller_than_seat_symbol"
@@ -340,7 +349,14 @@ def _choose_orientation(rgb: np.ndarray) -> tuple[np.ndarray, int, dict[str, flo
     best = int(max(scores, key=lambda key: scores[key]))
     # Rotate only on clear evidence; portrait plans and circular arenas
     # (labels at every angle) must not be spun on noise.
-    if best != 0 and scores[str(best)] <= scores["0"] + 7.5:
+    opposite = (best + 180) % 360
+    if best != 0 and (
+        scores[str(best)] <= scores["0"] + 7.5
+        or scores[str(best)] <= scores[str(opposite)] + 2.0
+    ):
+        # Ambiguous opposite rotations (common on circular bowls, where
+        # seat symbols score alike at 90 and 270) must not spin a correct
+        # plan sideways and turn its heading into a vertical letter column.
         best = 0
     oriented = np.rot90(rgb, k=-(best // 90)) if best else rgb
     return np.ascontiguousarray(oriented), best, scores
@@ -621,6 +637,7 @@ def _assign_circular_rows_and_sections(seats: list[dict[str, Any]], geometry: di
         ordered = sorted(band["seats"], key=lambda s: s["_angle"])
         for position, seat in enumerate(ordered, start=1):
             seat["row_index"] = row_index
+            seat["ring_index"] = row_index
             seat["row_label"] = None
             seat["row_label_status"] = "unknown"
             seat["position_in_row"] = position

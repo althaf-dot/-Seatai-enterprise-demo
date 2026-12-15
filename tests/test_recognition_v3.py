@@ -151,3 +151,30 @@ def test_heading_letters_and_structure_not_counted_as_seats():
     assert abs(layout["seat_count"] - total) <= 3
     assert layout["diagnostics"]["letter_vs_seat_filter"]
     assert isinstance(layout["structures"], list)
+
+
+def test_round_ring_parametrics_large_heading_and_rotations():
+    """Large heading letters must not become a fourth ring; ring counts sum."""
+    import math
+    from collections import Counter
+
+    img = np.full((1200, 1600, 3), 255, dtype=np.uint8)
+    cv2.putText(img, "KOCHI ROUND RACE STADIUM", (300, 90),
+                cv2.FONT_HERSHEY_SIMPLEX, 1.9, (10, 30, 70), 6)
+    cv2.ellipse(img, (800, 650), (260, 190), 0, 0, 360, (235, 240, 245), -1)
+    expected = [14, 16, 20]
+    for ring, count in enumerate(expected):
+        rx, ry = 350 + ring * 105, 265 + ring * 82
+        for j in range(count):
+            angle = 2 * math.pi * j / count - math.pi / 2
+            x = int(800 + rx * math.cos(angle)); y = int(650 + ry * math.sin(angle))
+            cv2.rectangle(img, (x - 36, y - 28), (x + 36, y + 28), (0, 120, 200), -1)
+            cv2.rectangle(img, (x - 36, y - 28), (x + 36, y + 28), (40, 40, 40), 2)
+    for k in (0, 1, -1, 2):
+        rotated = np.ascontiguousarray(np.rot90(img, k)) if k else img
+        layout = recognise(rotated, "round_race_stadium.png")
+        counts = [Counter(s["ring_index"] for s in layout["seats"])[i] for i in (1, 2, 3)]
+        assert layout["seat_count"] == 50
+        assert layout["row_count"] == 3
+        assert counts == expected
+        assert sum(counts) == layout["seat_count"]
