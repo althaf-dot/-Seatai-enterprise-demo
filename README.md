@@ -1,14 +1,14 @@
 # SeatAI Enterprise Demo
 
-SeatAI Enterprise demo: event builder, seating layout recognition and selector, tier pricing, ticket builder, and customer landing/registration flow.
+SeatAI Enterprise demo: event builder, seating layout recognition and selector, customisable tier pricing, ticket builder, simple landing page builder, and customer registration/booking flow.
 
 This is a working demo for review before integrating the technology into a real project. Seats are recognised from the uploaded PDF/image plan — no dummy or predefined seating layout is used.
 
 ## Flows
 
-**Developer (v7 simplified staged editor):** Event Builder → Upload Plan (drag/drop, choose file, Ctrl+V paste or Paste button) → Recognised Output (source + recognised polygon overlay, counts, rotate/flip re-recognise) → Seating Design (clean layout, Traditional/Polygon/Round seat shape — Polygon default, Midnight/Classic Light/Royal Gold themes, pattern selection, tier priority and ticket-price finalisation, advanced correction collapsed) → Ticket Builder (ticket types, who each ticket is for, tier mapping) → Publish Event
+**Developer (v8, simple staged builder):** Event Builder → Upload Plan (drag/drop, choose file, Ctrl+V paste or Paste button) → Recognised Output (source + recognised polygon overlay, counts, rotate/flip re-recognise) → Seating Design (clean layout, Traditional/Polygon/Round seat shape — Polygon default, themes, pattern selection, tier customisation with suggested presets by event type — Racing/F1: Exclusive/Gold/Silver/Premium/Standard; Theatre: Platinum/Premium/Standard/Economy; Stadium: VIP/Gold/Silver/Standard — plus manual custom tier name/price/colour/priority) → Ticket Builder (ticket types, who each ticket is for, tier mapping incl. custom tiers) → Landing Page Builder (header/title/subtitle/short description/Register Now text, up to 3 pictures, font/accent, contact details, live + full preview) → Publish
 
-**Customer:** Landing page → find/upcoming event → ticket type and quantity → seat selection → registration → confirmation
+**Customer (kept very simple):** Published landing page shows only header, hero title, date/venue, pictures, short description, ticket prices, Register Now and contact details at the bottom (finder/category clutter is hidden). Register Now → choose ticket → choose seat(s) on the booking map (Available / Selected / Booked legend, tier price chips, summary with total) → name, phone, email only → Confirm Registration. Booked seats are grey and cannot be selected.
 
 ## Recognition
 
@@ -17,7 +17,7 @@ This is a working demo for review before integrating the technology into a real 
 - Rectangular, theatre, multi-section, circular arena and circular/elliptical/oval stadium-bowl layouts (rings, radial-aisle sections, lower/upper bowl tiers)
 - Screenshot orientation auto-correction, with manual Rotate 90° / Flip 180° re-recognition
 - Pattern selection: single, row/ring, alternate rows, odd/even, gap patterns, section, review queue
-- Tier assignment (Platinum/Premium/Standard/Economy/VIP or custom) with prices, JSON/CSV export
+- Tier assignment with suggested presets, custom tier name/price/colour/priority and seat counts; landing page and tiers persist in localStorage and JSON export; JSON/CSV export
 - Seat shape (Traditional / Polygon / Round) and theme apply to the clean editor layout and the customer seat selector, and persist in localStorage and JSON export; the Recognised Output overlay keeps the original recognised polygon
 - Unknown original labels stay unknown and manually correctable; inferred position codes are not presented as original labels
 

@@ -46,12 +46,32 @@ details.advanced{margin-top:16px}details.advanced>summary{cursor:pointer;font-we
 #builderView[data-stage="publish"] #eventBuilderPanel,#builderView[data-stage="publish"] #seatingKpis,#builderView[data-stage="publish"] #seatingWorkspace,#builderView[data-stage="publish"] #ticketBuilderPanel,#builderView[data-stage="publish"] #outputStageBar{display:none!important}
 #builderView[data-stage="output"] #seatingWorkspace{grid-template-columns:1fr}#builderView[data-stage="output"] #seatingSidePanels{display:none}
 @media(max-width:640px){.shape-grid,.theme-grid{grid-template-columns:1fr}.stage-nav .btn{min-width:0;flex:1}}
+
+/* v8 landing builder, tier customisation, booking map */
+textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#08172b;color:white;outline:none;font:inherit}input[type=color]{height:46px;padding:5px}
+#builderView:not([data-stage="landing"]) #landingBuilderPanel{display:none!important}
+#builderView[data-stage="landing"] #eventBuilderPanel,#builderView[data-stage="landing"] #seatingKpis,#builderView[data-stage="landing"] #seatingWorkspace,#builderView[data-stage="landing"] #ticketBuilderPanel,#builderView[data-stage="landing"] #publishPanel,#builderView[data-stage="landing"] #outputStageBar{display:none!important}
+.landing-builder-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}.pic-thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.pic-thumb{position:relative}.pic-thumb img{width:110px;height:74px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}.pic-thumb button{position:absolute;top:4px;right:4px;border-radius:50%;border:0;width:24px;height:24px;font-weight:900}
+.event-landing{max-width:1180px;margin:10px auto 28px;background:#fff;color:#172033;border-radius:8px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.28);--landing-accent:#b91c1c}
+.event-landing .el-header{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:18px 28px;border-bottom:3px solid var(--landing-accent);flex-wrap:wrap}.el-header strong{font-size:20px}.el-header span{color:#5b6474}
+.el-hero{padding:42px 28px 28px;text-align:center}.el-hero h1{font-size:48px;line-height:1.08;margin:10px 0}.el-hero .el-sub{font-size:20px;color:#475569}.el-meta{font-weight:800;color:#334155;margin:16px 0}.el-register{background:var(--landing-accent);color:#fff;border:0;border-radius:6px;padding:14px 34px;font-size:18px;font-weight:900;cursor:pointer}
+.el-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:0 28px}.el-gallery img{width:100%;height:230px;object-fit:cover;border-radius:6px}
+.el-body{padding:28px;line-height:1.75;color:#334155}.el-tickets{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}.el-ticket{border:1px solid #d7dde8;border-top:4px solid var(--landing-accent);border-radius:6px;padding:16px;background:#f8fafc}
+.el-contact{background:#172033;color:#e5eaf2;padding:26px 28px;line-height:1.7}.el-contact h3{color:#fff;margin-top:0}
+.landing-preview .event-landing{margin:0;box-shadow:none;border:1px solid var(--line)}.landing-preview .el-hero h1{font-size:32px}.landing-preview .el-gallery img{height:130px}
+.booking-bar{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 18px;border-top:1px solid var(--line);background:#0a1930}.booking-bar strong{font-size:18px}
+.customer-seat.booked{fill:#cbd5e1!important;opacity:.75;cursor:not-allowed}.customer-seat.unavailable{fill:#e2e8f0!important;opacity:.45;cursor:not-allowed}.customer-seat.chosen{stroke:#14532d;stroke-width:4.5;filter:drop-shadow(0 0 6px rgba(52,211,153,.9))}
+.tier-count{color:var(--muted);font-size:12px}
+@media(max-width:900px){.landing-builder-grid{grid-template-columns:1fr}.el-hero h1{font-size:34px}}
+body.simple-landing .finder,body.simple-landing #eventCategories,body.simple-landing #upcomingEvents,body.simple-landing #defaultHero{display:none!important}
+.el-price-line{text-align:center;color:#475569;font-weight:800;padding:0 28px 8px}
 </style></head>
 <body>
 <section id="landingView" class="view active landing">
  <header class="site-header"><div class="brand"><div class="logo">SA</div><div><h1>SeatAI Events</h1><p>Events · Tickets · Seating</p></div></div>
  <nav class="site-nav"><a href="#" onclick="return false">Home</a><a href="#upcomingEvents">Buy Tickets</a><a href="#eventCategories">Categories</a><a href="#siteFooter">Contact</a><span class="basket-pill">Basket <span id="basketCount">0</span></span><button class="btn" id="openBuilderBtn">Developer / Event Builder</button></nav></header>
- <div class="hero"><div><div class="eyebrow">Featured event</div><h1 id="heroEventName">Discover the event.<br>Choose your ticket.<br>Pick your seat.</h1><p id="heroEventMeta">The organiser builds the event, analyses the real seating layout, sets seat tiers and prices, then creates ticket types for the right audience.</p><p><span class="date-badge" id="heroAvailability">Publish an event to open registration</span> <strong id="heroFromPrice"></strong></p></div>
+ <section id="eventLanding"></section>
+ <div class="hero" id="defaultHero"><div><div class="eyebrow">Featured event</div><h1 id="heroEventName">Discover the event.<br>Choose your ticket.<br>Pick your seat.</h1><p id="heroEventMeta">The organiser builds the event, analyses the real seating layout, sets seat tiers and prices, then creates ticket types for the right audience.</p><p><span class="date-badge" id="heroAvailability">Publish an event to open registration</span> <strong id="heroFromPrice"></strong></p></div>
  <div class="event-card" id="landingEventCard"></div></div>
  <section class="finder" aria-label="Event finder"><h3 style="margin-top:0">Find your event</h3><div class="finder-grid">
  <div class="field"><label>Event type</label><select id="finderType"><option value="">All types</option><option>Circular stadium</option><option>Theatre</option><option>Conference / convention</option><option>Racing grandstand</option><option>Marriage / banquet hall</option></select></div>
@@ -68,15 +88,15 @@ details.advanced{margin-top:16px}details.advanced>summary{cursor:pointer;font-we
   <div class="category-tile"><h3>Racing Grandstands</h3><button class="btn" data-category="Racing grandstand">View Events</button></div>
  </section>
  <section class="upcoming" id="upcomingEvents"><div class="top"><div><h2>Upcoming Events</h2><p>Published events with reserved seating.</p></div><button class="btn" id="viewAllEventsBtn">View All Events</button></div><div id="upcomingEventList"></div></section>
- <footer class="site-footer" id="siteFooter"><div><h4>SeatAI Events</h4><p>Event builder, seating recognition and ticket registration in one demo flow.</p></div><div><h4>Contact</h4><p>Organiser contact details can be added in Event Builder.</p></div><div><h4>Policies</h4><p>Privacy · Refunds & cancellations · Terms</p><p>Demo structure only; no third-party branding or content is used.</p></div></footer>
+ <footer class="site-footer" id="siteFooter"><div><h4>SeatAI Events</h4><p>Event builder, seating recognition and ticket registration in one demo flow.</p></div><div><h4>Contact</h4><p id="footerContact">Organiser contact details can be added in the Landing Page Builder.</p></div><div><h4>Policies</h4><p>Privacy · Refunds & cancellations · Terms</p><p>Demo structure only; no third-party branding or content is used.</p></div></footer>
 </section>
 <section id="customerView" class="view"><div class="customer-wrap">
  <div class="nav" style="max-width:none"><div class="brand"><div class="logo">SA</div><div><h1>SeatAI Events</h1><p>Customer registration</p></div></div><button class="btn" id="customerBackBtn">← Event page</button></div>
  <div class="top" style="margin-top:28px"><div><h2 id="customerEventTitle">Register</h2><p id="customerEventMeta"></p></div></div>
- <section class="card panel"><h3>1. Select ticket type</h3><p>Ticket availability comes from the finalised seating layout and tier assignment.</p><div class="session-tabs"><button class="session-tab active">Event Day</button><button class="session-tab" disabled>Additional sessions coming soon</button></div><div class="ticket-table" id="customerTickets"></div>
+ <section class="card panel"><h3>1. Choose your ticket</h3><p>Pick a ticket type. You will choose your seat next.</p><div class="ticket-table" id="customerTickets"></div>
  <div class="grid2"><div class="field"><label>Quantity</label><input type="number" id="customerQty" value="1" min="1" max="10"></div><div class="field"><label>Selected seats</label><input id="customerSeatSummary" readonly value="Select seats on the layout"></div></div></section>
- <section class="card" style="margin-top:16px"><div class="card-head"><div><h3>2. Select your seat</h3><p id="customerMapHint">Choose a ticket type first.</p></div></div><svg class="customer-map" id="customerMap" viewBox="0 0 1100 700"></svg><div class="legend" id="customerLegend"></div></section>
- <section class="card panel" style="margin-top:16px"><h3>3. Your details</h3><div class="grid3"><div class="field"><label>Full name</label><input id="customerName" placeholder="Your name"></div><div class="field"><label>Email</label><input id="customerEmail" type="email" placeholder="you@example.com"></div><div class="field"><label>Phone</label><input id="customerPhone" placeholder="Phone number"></div></div>
+ <section class="card" style="margin-top:16px"><div class="card-head"><div><h3>2. Choose your seat</h3><p id="customerMapHint">Choose a ticket type first.</p></div></div><svg class="customer-map" id="customerMap" viewBox="0 0 1100 700"></svg><div class="legend" id="customerLegend"></div><div class="booking-bar" id="bookingBar"><div id="bookingSummary">Select a ticket type and seat(s) to continue.</div><button class="btn primary" id="bookingContinueBtn">Continue to Registration →</button></div></section>
+ <section class="card panel" id="registrationDetails" style="margin-top:16px"><h3>3. Your details</h3><p>Only name, phone number and email are needed to register.</p><div class="grid3"><div class="field"><label>Full name *</label><input id="customerName" autocomplete="name" placeholder="Your name"></div><div class="field"><label>Phone number *</label><input id="customerPhone" type="tel" autocomplete="tel" placeholder="+91 98765 43210"></div><div class="field"><label>Email *</label><input id="customerEmail" type="email" autocomplete="email" placeholder="you@example.com"></div></div>
  <div class="summary" id="customerSummary"></div><button class="btn primary full" id="confirmRegistrationBtn" style="margin-top:14px">Confirm Registration</button><div id="registrationSuccess" style="margin-top:14px"></div></section>
 </div></section>
 <div class="app view" id="builderView" data-stage="event">
@@ -95,7 +115,8 @@ details.advanced{margin-top:16px}details.advanced>summary{cursor:pointer;font-we
 <button class="step" data-step="output">3. Recognised Output</button>
 <button class="step" data-step="design">4. Seating Design</button>
 <button class="step" data-step="tickets">5. Ticket Builder</button>
-<button class="step" data-step="publish">6. Publish & Preview</button>
+<button class="step" data-step="landing">6. Landing Page Builder</button>
+<button class="step" data-step="publish">7. Publish & Preview</button>
 <button class="btn" id="builderLandingBtn" style="margin-left:auto">Customer Landing Page</button></div>
 <section class="card panel" id="eventBuilderPanel" style="margin-bottom:16px"><h3>1. Event Builder</h3><p>Complete the event first. These details become the customer landing page.</p>
 <div class="builder-grid"><div>
@@ -159,6 +180,10 @@ details.advanced{margin-top:16px}details.advanced>summary{cursor:pointer;font-we
 <section class="card panel design-only" style="margin-top:16px"><h3>Tier Priority & Ticket Price</h3><p>Apply a tier to the current selection. Prices are editable.</p>
 <div class="tiers" id="tierButtons"></div>
 <div class="grid2"><div class="field"><label>Tier name</label><input id="tierName" value="Premium"></div><div class="field"><label>Price ₹</label><input type="number" id="tierPrice" value="1999" min="0"></div></div>
+<div class="notice" id="suggestedTiersBox">Suggested tiers will appear here based on the event/venue type.</div>
+<div class="grid2"><button class="btn" id="applySuggestedTiersBtn" type="button">Apply Suggested Tiers</button><button class="btn" id="saveCustomTierBtn" type="button">Save Custom Tier</button></div>
+<div class="grid2"><div class="field"><label>Tier colour</label><input type="color" id="tierColor" value="#a78bfa"></div><div class="field"><label>Priority (1 = highest)</label><input type="number" id="tierPriority" value="2" min="1" max="99"></div></div>
+<p style="font-size:12px">Custom names are welcome — for example Exclusive, Gold, Silver or Paddock Club. Suggested tiers are added without deleting your existing tiers or seat assignments.</p>
 <div class="field"><label>Seat status</label><select id="statusSelect"><option value="available">Available</option><option value="reserved">Reserved</option><option value="occupied">Occupied</option><option value="blocked">Blocked</option></select></div>
 <button class="btn primary full" id="applyTierBtn">Apply Tier / Price / Status</button>
 <div class="bars" id="tierBars"></div></section>
@@ -171,9 +196,27 @@ details.advanced{margin-top:16px}details.advanced>summary{cursor:pointer;font-we
 </div></div>
 <section class="card panel" id="ticketBuilderPanel" style="margin-top:16px"><h3>5. Ticket Builder</h3><p>After seating is finalised and tier prices are set, create ticket types and decide who each ticket is for. Each ticket maps to one seating tier; availability is calculated from assigned available seats.</p>
 <div id="ticketRows"></div><div class="grid2"><button class="btn" id="addTicketBtn">+ Add Ticket Type</button><button class="btn" id="refreshTicketsBtn">Refresh Availability</button></div>
-<div class="notice" id="ticketBuilderStatus">Finalise seating first, then build tickets.</div><div class="stage-nav"><button class="btn" id="ticketsBackBtn">← Back to Seating Design</button><button class="btn primary" id="ticketsContinueBtn">Continue to Publish →</button></div></section>
-<section class="card panel" id="publishPanel" style="margin-top:16px"><h3>6. Publish & Preview</h3><p>Publish the event to the customer landing page. Customers can open the event, register, choose a ticket type and select seats.</p>
-<div class="summary" id="publishSummary"></div><div class="grid2" style="margin-top:14px"><button class="btn primary" id="publishEventBtn">Publish Event</button><button class="btn" id="previewCustomerBtn">Preview Customer Page</button></div><div class="stage-nav"><button class="btn" id="publishBackBtn">← Back to Ticket Builder</button></div></section>
+<div class="notice" id="ticketBuilderStatus">Finalise seating first, then build tickets.</div><div class="stage-nav"><button class="btn" id="ticketsBackBtn">← Back to Seating Design</button><button class="btn primary" id="ticketsContinueBtn">Continue to Landing Page Builder →</button></div></section>
+<section class="card panel" id="landingBuilderPanel" style="margin-top:16px"><h3>6. Landing Page Builder</h3><p>Build a simple, traditional event landing page: header, title, description, pictures, Register Now button and contact details at the bottom. The preview updates as you type.</p>
+<div class="landing-builder-grid"><div>
+<div class="field"><label>Header / organiser line</label><input id="landingHeader" placeholder="e.g. CochinEvents presents"></div>
+<div class="field"><label>Page title</label><input id="landingTitle" placeholder="Uses event name if left blank"></div>
+<div class="field"><label>Subtitle</label><input id="landingSubtitle" placeholder="e.g. Formula racing — one day only"></div>
+<div class="field"><label>Description</label><textarea id="landingDescription" rows="4" placeholder="A short description of the event"></textarea></div>
+<div class="grid2"><div class="field"><label>Register button text</label><input id="landingRegisterText" value="Register Now"></div>
+<div class="field"><label>Font</label><select id="landingFont"><option value="classic-serif">Classic Serif</option><option value="clean-sans">Clean Sans</option><option value="elegant-georgia">Elegant Georgia</option><option value="modern">Modern</option></select></div></div>
+<details class="advanced"><summary>Optional — pictures, font, colour & contact</summary><div class="grid2"><div class="field"><label>Accent colour</label><input type="color" id="landingAccent" value="#b91c1c"></div>
+<div class="field"><label>Pictures (up to 3)</label><input type="file" id="landingPictures" accept="image/png,image/jpeg,image/webp" multiple></div></div>
+<div class="pic-thumbs" id="landingPicThumbs"></div><p style="font-size:12px">Pictures are stored in this browser for the demo. Each picture must be under 1.5 MB.</p>
+<h4>Contact details (shown at the bottom)</h4>
+<div class="field"><label>Contact name / organiser</label><input id="landingContactName" placeholder="Organiser name"></div>
+<div class="grid2"><div class="field"><label>Contact phone</label><input id="landingContactPhone" placeholder="+91 ..."></div>
+<div class="field"><label>Contact email</label><input id="landingContactEmail" type="email" placeholder="events@example.com"></div></div>
+</details></div><div><h4 style="margin-top:0">Live preview</h4><div class="landing-preview" id="landingLivePreview"></div>
+<button class="btn full" id="landingFullPreviewBtn" style="margin-top:12px">Preview Full Landing Page</button></div></div>
+<div class="stage-nav"><button class="btn" id="landingBackBtn">← Back to Ticket Builder</button><button class="btn primary" id="landingContinueBtn">Save Landing Page & Continue to Publish →</button></div></section>
+<section class="card panel" id="publishPanel" style="margin-top:16px"><h3>7. Publish & Preview</h3><p>Publish the event to the customer landing page. Customers can open the event, register, choose a ticket type and select seats.</p>
+<div class="summary" id="publishSummary"></div><div class="grid2" style="margin-top:14px"><button class="btn primary" id="publishEventBtn">Publish Event</button><button class="btn" id="previewCustomerBtn">Preview Customer Page</button></div><div class="stage-nav"><button class="btn" id="publishBackBtn">← Back to Landing Page Builder</button></div></section>
 </main></div><div class="toast" id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -395,4 +438,142 @@ $('outputLabelsBtn').onclick=()=>$('labelsBtn').click();
 $('outputReviewBtn').onclick=()=>$('reviewOnlyBtn').click();
 const uploadTop=$('uploadTopBtn');uploadTop.onclick=()=>{showSeatingStage('upload');choose()};
 applyDesignControls();showSeatingStage(state.seats.length?'output':'event');
+
+/* ===== v8 landing builder, tier customisation, booking map ===== */
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const landingFonts={'classic-serif':"Georgia,'Times New Roman',serif",'clean-sans':"Arial,Helvetica,sans-serif",'elegant-georgia':"'Palatino Linotype',Georgia,serif",'modern':"Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"};
+function defaultLanding(){return{header:'',title:'',subtitle:'',description:'',registerText:'Register Now',contactName:'',contactPhone:'',contactEmail:'',font:'classic-serif',accent:'#b91c1c',pictures:[]}}
+flow.landing=defaultLanding();
+/* Tier priorities + custom colours */
+Object.entries({VIP:1,Platinum:1,Premium:2,Standard:3,Economy:4}).forEach(([n,pr])=>{if(tiers[n]&&!tiers[n].priority)tiers[n].priority=pr});
+const themeColorV7=themeColor;
+themeColor=function(tier){const themed=seatThemes[state.seatTheme]?.colors[tier];return themed||tiers[tier]?.color||'#38bdf8'};
+function sortedTierEntries(){return Object.entries(tiers).sort((a,b)=>(a[1].priority||99)-(b[1].priority||99)||a[0].localeCompare(b[0]))}
+function tierCounts(name){const all=state.seats.filter(s=>s.tier===name);return{total:all.length,available:all.filter(s=>s.status==='available').length}}
+renderTierButtons=function(){$('tierButtons').innerHTML=sortedTierEntries().map(([name,t])=>{const c=tierCounts(name);return `<button class="tier-btn ${state.activeTier===name?'active':''}" data-tier="${esc(name)}"><span style="color:${esc(themeColor(name))}">●</span> ${esc(name)} <span class="tier-count">P${t.priority||'-'}</span><small>${money(t.price)} · ${c.available}/${c.total} seats available</small></button>`}).join('');
+ document.querySelectorAll('.tier-btn').forEach(b=>b.onclick=()=>{const t=tiers[b.dataset.tier];state.activeTier=b.dataset.tier;$('tierName').value=b.dataset.tier;$('tierPrice').value=t.price;$('tierColor').value=t.color||'#38bdf8';$('tierPriority').value=t.priority||3;renderTierButtons()})};
+const tierPresets={
+ racing:[['Exclusive',9999,'#b91c1c',1],['Gold',5999,'#d97706',2],['Silver',3499,'#64748b',3],['Premium',2499,'#7c3aed',4],['Standard',1499,'#0284c7',5]],
+ theatre:[['Platinum',2999,'#b45309',1],['Premium',1999,'#6d28d9',2],['Standard',999,'#0369a1',3],['Economy',599,'#047857',4]],
+ stadium:[['VIP',4999,'#be185d',1],['Gold',2999,'#d97706',2],['Silver',1999,'#64748b',3],['Standard',999,'#0284c7',4]]};
+function suggestedTierPreset(){const e=flow.event||readEvent();const hay=`${e.venueType||''} ${e.name||''} ${e.description||''}`.toLowerCase();
+ if(/racing|grandstand|formula|f1|motorsport/.test(hay))return{key:'racing',label:'Racing / F1',tiers:tierPresets.racing};
+ if(/stadium|circular|arena|football|cricket/.test(hay))return{key:'stadium',label:'Stadium',tiers:tierPresets.stadium};
+ return{key:'theatre',label:'Theatre / hall',tiers:tierPresets.theatre}}
+function renderSuggestedTiers(){const p=suggestedTierPreset();$('suggestedTiersBox').innerHTML=`<strong>Suggested tiers for ${esc(p.label)}:</strong><br>`+p.tiers.map(([n,price,color,pr])=>`<span style="color:${color}">●</span> ${esc(n)} ${money(price)} (priority ${pr})`).join(' · ')+'<br>Apply Suggested adds/updates these tiers; your custom tiers and existing seat assignments are kept.'}
+$('applySuggestedTiersBtn').onclick=()=>{const p=suggestedTierPreset();p.tiers.forEach(([name,price,color,priority])=>{tiers[name]={...(tiers[name]||{}),price,color,priority}});
+ state.activeTier=p.tiers[0][0];$('tierName').value=p.tiers[0][0];$('tierPrice').value=p.tiers[0][1];$('tierColor').value=p.tiers[0][2];$('tierPriority').value=p.tiers[0][3];
+ renderTierButtons();renderTicketRows();render();updatePublishSummary();saveFlow(false);toast(`Suggested ${p.label} tiers applied`)};
+function readTierForm(){return{name:$('tierName').value.trim(),price:Math.max(0,+$('tierPrice').value||0),color:$('tierColor').value||'#38bdf8',priority:Math.min(99,Math.max(1,+$('tierPriority').value||3))}}
+$('saveCustomTierBtn').onclick=()=>{const t=readTierForm();if(!t.name)return toast('Enter a tier name first, e.g. Exclusive');
+ tiers[t.name]={price:t.price,color:t.color,priority:t.priority};state.activeTier=t.name;
+ renderTierButtons();renderTicketRows();updatePublishSummary();saveFlow(false);toast(`Tier saved: ${t.name} · ${money(t.price)} · priority ${t.priority}. Select seats, then Apply Tier.`)};
+$('applyTierBtn').onclick=()=>{const selected=selectedSeats();if(!selected.length)return toast('Select seats first');const t=readTierForm();if(!t.name)return toast('Enter a tier name');
+ tiers[t.name]={price:t.price,color:t.color,priority:t.priority};state.activeTier=t.name;
+ selected.forEach(s=>{s.tier=t.name;s.price=t.price;s.status=$('statusSelect').value});
+ renderTierButtons();render();renderTicketRows();updatePublishSummary();saveFlow(false);toast(`${t.name} ${money(t.price)} applied to ${selected.length} seats`)};
+/* Landing builder */
+function readLanding(){return{header:$('landingHeader').value.trim(),title:$('landingTitle').value.trim(),subtitle:$('landingSubtitle').value.trim(),description:$('landingDescription').value.trim(),registerText:$('landingRegisterText').value.trim()||'Register Now',contactName:$('landingContactName').value.trim(),contactPhone:$('landingContactPhone').value.trim(),contactEmail:$('landingContactEmail').value.trim(),font:$('landingFont').value,accent:$('landingAccent').value||'#b91c1c',pictures:flow.landing?.pictures||[]}}
+function writeLanding(l){if(!l)return;flow.landing={...defaultLanding(),...l,pictures:Array.isArray(l.pictures)?l.pictures.slice(0,3):[]};
+ $('landingHeader').value=flow.landing.header;$('landingTitle').value=flow.landing.title;$('landingSubtitle').value=flow.landing.subtitle;$('landingDescription').value=flow.landing.description;
+ $('landingRegisterText').value=flow.landing.registerText;$('landingContactName').value=flow.landing.contactName;$('landingContactPhone').value=flow.landing.contactPhone;$('landingContactEmail').value=flow.landing.contactEmail;
+ $('landingFont').value=flow.landing.font;$('landingAccent').value=flow.landing.accent;renderLandingThumbs()}
+function landingHtml(preview=false){const e=flow.event||readEvent();const l={...defaultLanding(),...(preview?readLanding():flow.landing)};
+ const title=l.title||e.name||'Event';const desc=l.description||e.description||'';const open=flow.tickets.filter(t=>t.status==='open');
+ const contact=[l.contactName||e.organiser,l.contactPhone,l.contactEmail].filter(Boolean).map(esc).join('<br>')||'Contact the organiser for details.';
+ return `<article class="event-landing" style="--landing-accent:${esc(l.accent)};font-family:${landingFonts[l.font]||landingFonts['classic-serif']}">
+ <div class="el-header"><strong>${esc(l.header||e.organiser||'SeatAI Events')}</strong><span>${esc(e.venueType||'')}</span></div>
+ <div class="el-hero"><div style="letter-spacing:.14em;text-transform:uppercase;color:#64748b;font-weight:800">${esc(e.venueType||'Event')}</div><h1>${esc(title)}</h1>
+ ${l.subtitle?`<div class="el-sub">${esc(l.subtitle)}</div>`:''}
+ <div class="el-meta">📅 ${esc(eventMeta(e))}</div>
+ <button class="el-register" data-landing-register="1">${esc(l.registerText||'Register Now')}</button></div>
+ ${l.pictures?.length?`<div class="el-gallery">${l.pictures.map(src=>`<img src="${src}" alt="Event picture">`).join('')}</div>`:''}
+ <div class="el-body">${desc?`<h2>About this event</h2><p>${esc(desc)}</p>`:''}
+ </div><div class="el-price-line">${open.length?open.map(t=>`${esc(t.name)} ${money(tiers[t.tier]?.price||0)}`).join(' · '):'Tickets will be announced soon.'}</div>
+ <footer class="el-contact"><h3>Contact Us</h3>${contact}</footer></article>`}
+function wireLandingRegister(root){root.querySelectorAll('[data-landing-register]').forEach(b=>b.onclick=()=>{if(!state.seats.length||!flow.tickets.some(t=>t.status==='open'))return toast('Publish seating and tickets first, then registration opens');renderCustomer();showView('customerView')})}
+function renderLandingPreview(){$('landingLivePreview').innerHTML=landingHtml(true);wireLandingRegister($('landingLivePreview'))}
+function renderLandingThumbs(){$('landingPicThumbs').innerHTML=(flow.landing.pictures||[]).map((src,i)=>`<span class="pic-thumb"><img src="${src}" alt="Landing picture ${i+1}"><button type="button" data-remove-pic="${i}" title="Remove picture">×</button></span>`).join('');
+ document.querySelectorAll('[data-remove-pic]').forEach(b=>b.onclick=()=>{flow.landing.pictures.splice(+b.dataset.removePic,1);renderLandingThumbs();renderLandingPreview();saveFlow(false)})}
+['landingHeader','landingTitle','landingSubtitle','landingDescription','landingRegisterText','landingContactName','landingContactPhone','landingContactEmail','landingFont','landingAccent'].forEach(id=>{$(id).addEventListener('input',()=>{flow.landing=readLanding();renderLandingPreview()});$(id).addEventListener('change',()=>{flow.landing=readLanding();renderLandingPreview();saveFlow(false)})});
+$('landingPictures').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';
+ for(const file of files){if((flow.landing.pictures||[]).length>=3)return toast('Maximum 3 pictures on the landing page');
+  if(!file.type.startsWith('image/')){toast('Please choose image pictures only');continue}
+  if(file.size>1500000){toast(`"${file.name}" is over 1.5 MB — please choose a smaller picture`);continue}
+  const dataUrl=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)});
+  if(JSON.stringify(flow.landing.pictures).length+dataUrl.length>4200000)return toast('Pictures are too large together for browser demo storage');
+  flow.landing.pictures.push(dataUrl)}
+ renderLandingThumbs();renderLandingPreview();saveFlow(false);toast('Landing picture(s) added')});
+$('landingFullPreviewBtn').onclick=()=>{flow.landing=readLanding();saveFlow(false);document.body.classList.add('simple-landing');$('eventLanding').innerHTML=landingHtml(false);wireLandingRegister($('eventLanding'));showView('landingView');toast('Landing page preview — use Developer / Event Builder to go back')};
+$('landingBackBtn').onclick=()=>showSeatingStage('tickets');
+$('landingContinueBtn').onclick=()=>{flow.landing=readLanding();document.querySelector('[data-step="landing"]').classList.add('done');saveFlow(false);updatePublishSummary();showSeatingStage('publish')};
+$('ticketsContinueBtn').onclick=()=>{document.querySelector('[data-step="tickets"]').classList.add('done');renderSuggestedTiers();renderLandingPreview();showSeatingStage('landing')};
+$('publishBackBtn').onclick=()=>showSeatingStage('landing');
+/* Persist landing + tiers (wrap v5 save/load data) */
+const saveFlowV7=saveFlow;
+saveFlow=function(published=true){try{flow.landing=readLanding()}catch(err){}
+ saveFlowV7(published);
+ try{const payload=JSON.parse(localStorage.getItem(flowKey)||'{}');payload.landing=flow.landing;payload.tiers=tiers;localStorage.setItem(flowKey,JSON.stringify(payload))}catch(err){console.warn('Could not persist landing page',err)}};
+try{const stored=JSON.parse(localStorage.getItem(flowKey)||'null');
+ if(stored?.tiers)Object.assign(tiers,stored.tiers);
+ if(stored?.landing)writeLanding(stored.landing);else writeLanding(flow.landing);
+}catch(err){writeLanding(flow.landing)}
+$('exportJsonBtn').onclick=()=>download('seatai-recognised-layout.json',JSON.stringify({design:{seatShape:state.seatShape,seatTheme:state.seatTheme},event:flow.event,landing:readLanding(),tiers,tickets:flow.tickets,registrations:flow.registrations,heading:$('headingInput').value,source:state.result?.source,layout:state.layout,seats:state.seats},null,2),'application/json');
+/* Published landing page */
+const renderLandingV6=renderLanding;
+renderLanding=function(){renderLandingV6();const e=flow.event;
+ if(flow.published&&e){document.body.classList.add('simple-landing');$('eventLanding').innerHTML=landingHtml(false);wireLandingRegister($('eventLanding'));$('defaultHero').style.display='none';
+  const l=flow.landing;$('footerContact').innerHTML=[l.contactName||e.organiser,l.contactPhone,l.contactEmail].filter(Boolean).map(esc).join('<br>')||'Contact the organiser for details.'}
+ else{document.body.classList.remove('simple-landing');$('defaultHero').style.display=''}};
+/* Customer booking map: Available / Selected / Booked / Unavailable */
+renderCustomerMap=function(){const svg=$('customerMap');if(!state.layout){svg.innerHTML='';return}
+ const w=state.layout.coordinate_space.width,h=state.layout.coordinate_space.height;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);const t=selectedTicket();
+ $('customerMapHint').textContent=t?`Select ${$('customerQty').value} available ${t.tier} seat(s). Booked seats are grey and cannot be selected.`:'Choose a ticket type first.';
+ svg.style.background=seatThemes[state.seatTheme]?.cleanBg||'#f8fafc';
+ svg.innerHTML=state.seats.map(s=>{const chosen=flow.customerSeats.has(s.seat_id);const booked=s.status==='occupied';
+  const eligible=t&&s.tier===t.tier&&s.status==='available';
+  const cls=chosen?'chosen':booked?'booked':eligible?'available':'unavailable';
+  const fill=chosen?'#22c55e':booked?'#cbd5e1':eligible?themeColor(s.tier):'#e2e8f0';
+  const label=chosen?'Selected':booked?'Booked':eligible?'Available':'Unavailable';
+  return seatShapeElement(s,`customer-seat ${cls}`,fill,`${s.section_name} · ${s.display_code} · ${s.tier} · ${money(s.price)} · ${label}`)}).join('');
+ svg.querySelectorAll('[data-seat]').forEach(el=>el.onclick=()=>{const seat=state.seats.find(s=>s.seat_id===el.dataset.seat),ticket=selectedTicket();
+  if(seat.status==='occupied')return toast('That seat is already booked');
+  if(!ticket||seat.tier!==ticket.tier||seat.status!=='available')return toast('That seat is unavailable for this ticket type');
+  const qty=Math.max(1,+$('customerQty').value||1);
+  if(flow.customerSeats.has(seat.seat_id))flow.customerSeats.delete(seat.seat_id);
+  else{if(flow.customerSeats.size>=qty)return toast(`You selected ${qty} ticket(s); increase quantity to add more seats`);flow.customerSeats.add(seat.seat_id)}
+  renderCustomerMap();updateCustomerSummary()});
+ $('customerLegend').innerHTML=`<span><i class="dot" style="background:${t?esc(themeColor(t.tier)):'#38bdf8'}"></i>Available</span><span><i class="dot" style="background:#22c55e"></i>Selected</span><span><i class="dot" style="background:#cbd5e1"></i>Booked</span>`
+  +sortedTierEntries().map(([n,tt])=>`<span><i class="dot" style="background:${esc(themeColor(n))}"></i>${esc(n)} ${money(tt.price)}</span>`).join('')};
+updateCustomerSummary=function(){const t=selectedTicket(),seats=state.seats.filter(s=>flow.customerSeats.has(s.seat_id)),qty=Math.max(1,+$('customerQty').value||1);
+ const total=seats.reduce((a,s)=>a+s.price,0);
+ $('customerSeatSummary').value=seats.length?seats.map(s=>`${s.section_name} ${s.display_code}`).join(', '):'Select seats on the layout';
+ $('customerSummary').innerHTML=t?`<span><strong>Ticket:</strong> ${esc(t.name)} (${esc(t.audience)})</span><span><strong>Seats:</strong> ${seats.length}/${qty} selected${seats.length?' · '+seats.map(s=>esc(s.section_name)+' '+esc(s.display_code)).join(', '):''}</span><span><strong>Total:</strong> ${money(total)}</span>`:'Select a ticket type.';
+ $('bookingSummary').innerHTML=t?`<strong>${seats.length}/${qty} seat(s) selected</strong> · ${esc(t.name)} · Total <strong>${money(total)}</strong>`:'Select a ticket type and seat(s) to continue.';
+ $('bookingContinueBtn').disabled=!(t&&seats.length===qty);
+ $('basketCount').textContent=seats.length};
+$('bookingContinueBtn').onclick=()=>{const qty=Math.max(1,+$('customerQty').value||1);
+ if(flow.customerSeats.size!==qty)return toast(`Select exactly ${qty} seat(s) first`);
+ $('registrationDetails').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('customerName').focus(),450)};
+/* Minimal registration: name, phone, email only */
+$('confirmRegistrationBtn').onclick=()=>{const t=selectedTicket(),qty=Math.max(1,+$('customerQty').value||1);
+ const name=$('customerName').value.trim(),phone=$('customerPhone').value.trim(),email=$('customerEmail').value.trim();
+ if(!t)return toast('Select a ticket type');
+ if(flow.customerSeats.size!==qty)return toast(`Select exactly ${qty} seat(s)`);
+ if(name.length<2)return toast('Enter your full name');
+ if(phone.replace(/\D/g,'').length<7||phone.replace(/\D/g,'').length>15)return toast('Enter a valid phone number');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('Enter a valid email address');
+ const seats=state.seats.filter(s=>flow.customerSeats.has(s.seat_id));const ref='CE-'+Date.now().toString(36).toUpperCase();
+ seats.forEach(s=>{s.status='occupied';s.booked_by=name;s.booking_ref=ref});
+ const registration={ref,event:flow.event?.name,ticket:t.name,audience:t.audience,tier:t.tier,seats:seats.map(s=>({section:s.section_name,code:s.display_code,row:s.row_index,position:s.position_in_row,price:s.price})),total:seats.reduce((a,s)=>a+s.price,0),customer:{name,phone,email},created_at:new Date().toISOString()};
+ flow.registrations.push(registration);flow.customerSeats.clear();saveFlow();render();renderTicketRows();renderCustomer();
+ $('registrationSuccess').innerHTML=`<div class="success"><strong>Registration confirmed · ${ref}</strong><br>${esc(registration.ticket)} for ${esc(name)}<br>Seats: ${registration.seats.map(s=>`${esc(s.section)} ${esc(s.code)}`).join(', ')}<br>Total: ${money(registration.total)}</div>`;toast('Registration confirmed')};
+/* Publish summary + suggested tiers refresh */
+const updatePublishSummaryV7=updatePublishSummary;
+updatePublishSummary=function(){updatePublishSummaryV7();const l=flow.landing||defaultLanding();
+ $('publishSummary').innerHTML+=`<span><strong>Landing page:</strong> ${esc(l.title||flow.event?.name||readEvent().name||'Event title')} · ${esc(l.registerText||'Register Now')} · ${(l.pictures||[]).length} picture(s) · contact ${l.contactPhone||l.contactEmail?'added':'not added'}</span><span><strong>Tiers:</strong> ${sortedTierEntries().map(([n,t])=>`${esc(n)} ${money(t.price)}`).join(' · ')}</span>`};
+$('eventVenueType').addEventListener('change',renderSuggestedTiers);
+$('eventName').addEventListener('input',renderSuggestedTiers);
+renderSuggestedTiers();renderTierButtons();renderLandingPreview();renderLanding();updatePublishSummary();
+
 </script></body></html>

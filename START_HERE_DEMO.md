@@ -1,6 +1,6 @@
-# SeatAI Demo v7 — Simplified Staged Editor
+# SeatAI Demo v8 — Landing, Tiers & Simple Booking
 
-Extract into a NEW isolated folder, for example `D:\SeatAI_Demo_v7`. Do not extract over your Antigravity project or other projects.
+Extract into a NEW isolated folder, for example `D:\SeatAI_Demo_v8`. Do not extract over your Antigravity project or other projects.
 
 ## Run on Windows
 Double-click `RUN_DEMO_WINDOWS.bat`, keep the terminal open, then open:
@@ -13,13 +13,16 @@ The customer landing page opens first. This demo runs in its own folder, its own
 2. **Upload Plan** — drag & drop, choose a file, press **Ctrl+V** to paste a screenshot, or use the **Paste Screenshot / Image** button. PDF, JPG/JPEG, PNG, WebP and screenshots are decoded by the SeatAI backend.
 3. **Recognised Output** — check the heading, seat/row-ring/section/review counts and the recognised seats over your original file. Use Rotate 90° / Flip 180° to re-recognise if needed, then continue.
 4. **Seating Design** — arrange the clean layout customers will see: choose a seat shape (**Traditional Seat**, **Polygon** — recommended/default, or **Round**), pick a theme (Midnight, Classic Light, Royal Gold), select patterns (row, alternate rows, odd/even, gap patterns) and assign tier priority/prices. Seat correction and diagnostics are under **Advanced**.
-5. **Ticket Builder** — create ticket types, set who each ticket is for, map each ticket to a seating tier, set quantity/status.
-6. **Publish & Preview** — publish the event to the customer landing page.
+5. **Ticket Builder** — create ticket types, set who each ticket is for, map each ticket to a seating tier (including custom tiers), set quantity/status.
+6. **Landing Page Builder** — simple traditional landing page: header, title, subtitle, short description, Register Now text, up to 3 pictures, font/accent colour and contact details (optional controls are grouped). Check the live preview or Preview Full Landing Page.
+7. **Publish & Preview** — publish the event. The customer landing page stays simple: header, title, date/venue, pictures, short description, ticket prices, Register Now, contact at the bottom.
+
+Tier help: in Seating Design, **Apply Suggested Tiers** adds a ready tier set for your event type (Racing/F1: Exclusive/Gold/Silver/Premium/Standard; Theatre: Platinum/Premium/Standard/Economy; Stadium: VIP/Gold/Silver/Standard) without deleting your tiers or seat assignments. Or type any custom tier name (e.g. Exclusive), price, colour and priority, then **Save Custom Tier**, select seats and Apply Tier.
 
 Use the stage buttons at the top, or the Back/Continue buttons, to move between stages.
 
-## Customer flow
-Landing page → View Event & Register → select ticket type → select available seat(s) in the designed layout (same seat shape and theme) → enter details → Confirm Registration.
+## Customer flow (simple)
+Landing page → **Register Now** → 1. Choose your ticket → 2. Choose your seat (Available / Selected / Booked legend; booked seats are grey and cannot be selected; summary shows seats and total) → 3. Your details (name, phone, email only) → Confirm Registration.
 
 Seats always come from the uploaded plan. No dummy/predefined seating layout is used. Unknown original labels stay unknown and manually correctable; inferred position codes are not presented as original labels.
 

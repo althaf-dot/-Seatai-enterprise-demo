@@ -15,7 +15,7 @@ def test_structural_flow_order_and_customer_registration():
     ]
     positions = [HTML.index(marker) for marker in markers]
     assert positions == sorted(positions)
-    for marker in ["1. Select ticket type", "2. Select your seat", "Confirm Registration"]:
+    for marker in ["1. Choose your ticket", "2. Choose your seat", "Confirm Registration"]:
         assert marker in HTML
 
 
@@ -83,4 +83,75 @@ def test_v7_seat_shapes_themes_and_simplified_controls():
     assert 'id="advancedEditor"' in HTML
     assert "<details" in HTML
     for marker in ["Pattern Selection", "Tier Priority & Ticket Price", "applyPatternBtn", "applyTierBtn"]:
+        assert marker in HTML
+
+
+def test_v8_landing_page_builder_stage_and_preview():
+    for step in ["event", "upload", "output", "design", "tickets", "landing", "publish"]:
+        assert f'data-step="{step}"' in HTML
+    # Landing builder sits before Publish in the staged flow
+    assert HTML.index('id="landingBuilderPanel"') < HTML.index('id="publishPanel"')
+    for marker in [
+        "6. Landing Page Builder",
+        'id="landingHeader"', 'id="landingTitle"', 'id="landingSubtitle"',
+        'id="landingDescription"', 'id="landingRegisterText"', "Register Now",
+        'id="landingContactName"', 'id="landingContactPhone"', 'id="landingContactEmail"',
+        'id="landingFont"', 'id="landingAccent"', 'id="landingPictures"',
+        "up to 3", "1.5 MB", "readAsDataURL",
+        'id="landingLivePreview"', "Live preview",
+        'id="landingFullPreviewBtn"', "Preview Full Landing Page",
+        'id="eventLanding"', "el-header", "el-gallery", "el-contact", "Contact Us",
+        "landingHtml", "data-landing-register",
+    ]:
+        assert marker in HTML
+    # Persisted in localStorage payload and JSON export
+    assert "payload.landing=flow.landing" in HTML
+    assert "landing:readLanding()" in HTML
+
+
+def test_v8_tier_customisation_presets_and_custom_tiers():
+    for marker in [
+        "tierPresets", "suggestedTierPreset", "renderSuggestedTiers",
+        'id="applySuggestedTiersBtn"', "Apply Suggested Tiers",
+        'id="saveCustomTierBtn"', "Save Custom Tier",
+        'id="tierColor"', 'id="tierPriority"', "Priority (1 = highest)",
+        "Exclusive", "Gold", "Silver",  # racing/F1 preset
+        "Platinum", "Economy",  # theatre preset
+        "VIP",  # stadium preset
+        "tierCounts", "seats available",
+        "sortedTierEntries",
+    ]:
+        assert marker in HTML
+    # Ticket Builder maps whatever tiers exist (incl. custom) dynamically
+    assert "Object.keys(tiers)" in HTML
+    assert "payload.tiers=tiers" in HTML
+
+
+def test_v8_minimal_registration_and_booking_map():
+    # Only name, phone, email — in that order — with validation
+    assert HTML.index('id="customerName"') < HTML.index('id="customerPhone"') < HTML.index('id="customerEmail"')
+    for marker in [
+        "Only name, phone number and email are needed",
+        "Enter your full name", "Enter a valid phone number", "Enter a valid email address",
+        "customer:{name,phone,email}",
+    ]:
+        assert marker in HTML
+    # Booking map legend + states + summary/continue
+    for marker in [
+        "Available", "Selected", "Booked", "Unavailable",
+        ".customer-seat.booked", "That seat is already booked",
+        'id="bookingBar"', 'id="bookingSummary"', 'id="bookingContinueBtn"',
+        "Continue to Registration",
+    ]:
+        assert marker in HTML
+
+
+def test_v8_simple_customer_ux_no_clutter():
+    # Published landing hides finder/categories/upcoming clutter
+    assert "body.simple-landing .finder" in HTML
+    assert "simple-landing" in HTML
+    # One clear path with plain wording
+    for marker in ["1. Choose your ticket", "2. Choose your seat", "3. Your details",
+                   "Pick a ticket type. You will choose your seat next.",
+                   "Optional — pictures, font, colour & contact"]:
         assert marker in HTML
