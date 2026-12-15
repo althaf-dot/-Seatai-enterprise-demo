@@ -155,6 +155,26 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 .booking-bar{position:sticky;bottom:0;z-index:6;box-shadow:0 -12px 28px rgba(5,13,29,.35)}
 .legend .tier-price{font-weight:800;color:#dbeafe}
 @media(max-width:640px){.seat-map-shell .customer-map{max-height:480px}.orientation-bar{font-size:10px;padding:10px 10px 2px}}
+
+/* Design right panel: independently scrollable, tier assignment first */
+#seatingSidePanels{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;overflow-x:hidden;padding-right:5px;scrollbar-width:thin;scrollbar-color:var(--race-orange) transparent}
+#seatingSidePanels::-webkit-scrollbar{width:8px}#seatingSidePanels::-webkit-scrollbar-thumb{background:rgba(249,115,22,.55);border-radius:999px}
+#tierAssignPanel{border-top:3px solid var(--race-orange)}
+#tierAssignPanel .tiers{grid-template-columns:1fr 1fr}
+#tierAssignPanel .tier-btn{padding:13px;font-size:16px}
+#tierAssignPanel .tier-btn.active{border-color:var(--race-orange);background:rgba(249,115,22,.16);box-shadow:0 0 0 3px rgba(249,115,22,.2)}
+.shape-grid{grid-template-columns:repeat(4,1fr);gap:7px}
+.shape-btn{padding:9px 5px;font-size:13px}.shape-btn small{display:none}.shape-icon{font-size:19px;margin-bottom:3px}
+@media(max-width:1120px){#seatingSidePanels{position:static;max-height:none;overflow:visible;padding-right:0}}
+@media(max-width:640px){.shape-grid{grid-template-columns:repeat(3,1fr)}}
+
+/* Design two-column: left map fixed/sticky, right options scroll independently */
+#seatingWorkspace{align-items:start}
+#seatingWorkspace>section.card:first-child{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:hidden}
+#seatingWorkspace>section.card:first-child .map-wrap{height:min(640px,calc(100vh - 285px));min-height:400px}
+#seatingWorkspace>section.card:first-child #seatMap{height:100%}
+@media(max-width:1120px){#seatingWorkspace>section.card:first-child{position:static;max-height:none;overflow:visible}#seatingWorkspace>section.card:first-child .map-wrap{height:560px}}
+@media(max-width:640px){#seatingWorkspace>section.card:first-child .map-wrap{height:500px;min-height:340px}}
 </style></head>
 <body>
 <header class="taskbar" id="taskbar">
@@ -257,7 +277,31 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 <div class="notice" id="uploadStatus">Waiting for a seating plan.</div><div class="progress"><div id="progressBar"></div></div>
 <div class="field"><label>Venue heading</label><input id="headingInput" placeholder="Recognised heading will appear here"></div></details></section>
 
-<section class="card panel design-only" id="designStagePanel"><h3>4. Design seats</h3><p>Choose a seat shape, select seats, then apply a tier.</p>
+<section class="card panel design-only" id="tierAssignPanel" style="margin-bottom:16px"><h3>Assign Premium / tiers</h3><p><strong>1.</strong> Tap a tier like Premium. <strong>2.</strong> Click seats on the map, or tap a Quick assign method below.</p>
+<div class="tiers" id="tierButtons"></div>
+<div class="notice" id="quickAssignBox"><strong>Quick assign</strong> — pick a tier above, then tap a method. <span id="quickAssignPreview"></span>
+<div class="grid2" style="margin-top:10px">
+<button class="btn" data-quick-assign="selected" type="button">Clicked / selected seats</button>
+<button class="btn" data-quick-assign="alternate_seats" type="button">Alternate seats (one-after-one)</button>
+<button class="btn" data-quick-assign="alternate_rows" type="button">Alternate rows</button>
+<button class="btn" data-quick-assign="section" type="button">Whole section</button>
+<button class="btn" data-quick-assign="whole" type="button">Whole layout</button>
+</div>
+<div class="grid3" style="margin-top:10px"><div class="field"><label>Front/back rows</label><input type="number" id="quickRowCount" value="3" min="1" max="99"></div>
+<button class="btn" data-quick-assign="front_rows" type="button">Front rows = this tier</button>
+<button class="btn" data-quick-assign="back_rows" type="button">Back rows = this tier</button></div>
+<div class="grid2" style="margin-top:10px"><button class="btn" id="quickPresetFrontBackBtn" type="button">Preset: Front = Premium, Back = Standard</button>
+<span><button class="btn" id="undoAssignBtn" type="button">Undo assignment</button> <button class="btn" id="resetAssignBtn" type="button">Reset tiers</button></span></div></div>
+<div class="notice" id="suggestedTiersBox">Suggested tiers will appear here based on the event/venue type.</div>
+<div class="grid2"><button class="btn" id="applySuggestedTiersBtn" type="button">Apply Suggested Tiers</button></div><details class="more-options"><summary>More options — custom tier</summary><div class="grid2"><div class="field"><label>Tier name</label><input id="tierName" value="Premium"></div><div class="field"><label>Price ₹</label><input type="number" id="tierPrice" value="1999" min="0"></div></div>
+<div class="grid2"><button class="btn" id="saveCustomTierBtn" type="button">Save Custom Tier</button></div>
+<div class="grid2"><div class="field"><label>Tier colour</label><input type="color" id="tierColor" value="#a78bfa"></div><div class="field"><label>Priority (1 = highest)</label><input type="number" id="tierPriority" value="2" min="1" max="99"></div></div>
+<p style="font-size:12px">Custom names are welcome — for example Exclusive, Gold, Silver or Paddock Club. Suggested tiers are added without deleting your existing tiers or seat assignments.</p>
+<div class="field"><label>Seat status</label><select id="statusSelect"><option value="available">Available</option><option value="reserved">Reserved</option><option value="occupied">Occupied</option><option value="blocked">Blocked</option></select></div>
+</details><button class="btn primary full" id="applyTierBtn">Apply tier</button>
+<div class="bars" id="tierBars"></div></section>
+
+<section class="card panel design-only" id="designStagePanel"><h3>4. Design seats</h3><p>Assign tiers above, then choose a seat shape.</p>
 <div class="field"><label>Seat shape</label><div class="shape-grid" id="seatShapeGrid">
 <button class="shape-btn" data-seat-shape="traditional"><span class="shape-icon">🪑</span>Traditional Seat<small>Classic chair symbol</small></button>
 <button class="shape-btn active" data-seat-shape="polygon"><span class="shape-icon">⬟</span>Polygon<small>Recommended · recognised shape</small></button>
@@ -282,30 +326,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 <details class="more-options"><summary>More options — custom gap</summary><div class="grid3"><div class="field"><label>Start</label><input type="number" id="gapStart" value="1" min="1"></div><div class="field"><label>Take</label><input type="number" id="gapTake" value="1" min="1"></div><div class="field"><label>Skip</label><input type="number" id="gapSkip" value="1" min="0"></div></div>
 </details><div class="grid2"><button class="btn primary" id="applyPatternBtn">Select seats</button><button class="btn" id="clearSelectionBtn">Clear Selection</button></div>
 <p id="selectionSummary">No seats selected.</p><div class="selection-list" id="selectionList"></div></section>
-
-<section class="card panel design-only" style="margin-top:16px"><h3>Tiers & prices</h3><p>Use suggested tiers, or make your own under More options.</p>
-<div class="tiers" id="tierButtons"></div>
-<div class="notice" id="quickAssignBox"><strong>Quick assign</strong> — pick a tier above, then tap a method. <span id="quickAssignPreview"></span>
-<div class="grid2" style="margin-top:10px">
-<button class="btn" data-quick-assign="selected" type="button">Clicked / selected seats</button>
-<button class="btn" data-quick-assign="alternate_seats" type="button">Alternate seats (one-after-one)</button>
-<button class="btn" data-quick-assign="alternate_rows" type="button">Alternate rows</button>
-<button class="btn" data-quick-assign="section" type="button">Whole section</button>
-<button class="btn" data-quick-assign="whole" type="button">Whole layout</button>
-</div>
-<div class="grid3" style="margin-top:10px"><div class="field"><label>Front/back rows</label><input type="number" id="quickRowCount" value="3" min="1" max="99"></div>
-<button class="btn" data-quick-assign="front_rows" type="button">Front rows = this tier</button>
-<button class="btn" data-quick-assign="back_rows" type="button">Back rows = this tier</button></div>
-<div class="grid2" style="margin-top:10px"><button class="btn" id="quickPresetFrontBackBtn" type="button">Preset: Front = Premium, Back = Standard</button>
-<span><button class="btn" id="undoAssignBtn" type="button">Undo assignment</button> <button class="btn" id="resetAssignBtn" type="button">Reset tiers</button></span></div></div>
-<div class="notice" id="suggestedTiersBox">Suggested tiers will appear here based on the event/venue type.</div>
-<div class="grid2"><button class="btn" id="applySuggestedTiersBtn" type="button">Apply Suggested Tiers</button></div><details class="more-options"><summary>More options — custom tier</summary><div class="grid2"><div class="field"><label>Tier name</label><input id="tierName" value="Premium"></div><div class="field"><label>Price ₹</label><input type="number" id="tierPrice" value="1999" min="0"></div></div>
-<div class="grid2"><button class="btn" id="saveCustomTierBtn" type="button">Save Custom Tier</button></div>
-<div class="grid2"><div class="field"><label>Tier colour</label><input type="color" id="tierColor" value="#a78bfa"></div><div class="field"><label>Priority (1 = highest)</label><input type="number" id="tierPriority" value="2" min="1" max="99"></div></div>
-<p style="font-size:12px">Custom names are welcome — for example Exclusive, Gold, Silver or Paddock Club. Suggested tiers are added without deleting your existing tiers or seat assignments.</p>
-<div class="field"><label>Seat status</label><select id="statusSelect"><option value="available">Available</option><option value="reserved">Reserved</option><option value="occupied">Occupied</option><option value="blocked">Blocked</option></select></div>
-</details><button class="btn primary full" id="applyTierBtn">Apply tier</button>
-<div class="bars" id="tierBars"></div></section>
 
 <details class="advanced design-only" id="advancedEditor"><summary>More options — correct seats</summary><section class="card panel"><h3>Correct seats</h3><p>Fix a label, add a missed seat, or delete a wrong one.</p>
 <div class="grid3"><div class="field"><label>Label</label><input id="editLabel" placeholder="Unknown"></div><div class="field"><label>Row</label><input id="editRow" type="number" min="1"></div><div class="field"><label>Section</label><input id="editSection"></div></div>
@@ -408,10 +428,13 @@ function bookedMark(s){const c=seatCentre(s),r=Math.min(s.bbox.width,s.bbox.heig
 function selectedMark(s){const c=seatCentre(s),r=Math.min(s.bbox.width,s.bbox.height)*0.42,w=Math.max(1.8,Math.min(s.bbox.width,s.bbox.height)*0.17);
  return `<path class="seat-mark selected-check" stroke-width="${w}" d="M ${c[0]-r} ${c[1]} L ${c[0]-r*0.25} ${c[1]+r*0.75} L ${c[0]+r} ${c[1]-r*0.8}"/>`}
 function seatMapLegend(tierHtml=''){return `<span><i class="legend-swatch" style="background:#38bdf8"></i>Available</span><span><i class="legend-swatch" style="background:#22c55e;color:#fff">✓</i>Selected</span><span><i class="legend-swatch" style="background:#94a3b8">✕</i>Booked / Taken</span>`+tierHtml}
-function renderTierButtons(){$('tierButtons').innerHTML=Object.entries(tiers).map(([name,t])=>`<button class="tier-btn ${state.activeTier===name?'active':''}" data-tier="${name}"><span style="color:${themeColor(name)}">●</span> ${name}<small>${money(t.price)}</small></button>`).join('');document.querySelectorAll('.tier-btn').forEach(b=>b.onclick=()=>{state.activeTier=b.dataset.tier;$('tierName').value=b.dataset.tier;$('tierPrice').value=tiers[b.dataset.tier].price;renderTierButtons()})}
+function renderTierButtons(){$('tierButtons').innerHTML=Object.entries(tiers).map(([name,t])=>`<button class="tier-btn ${state.activeTier===name?'active':''}" data-tier="${name}"><span style="color:${themeColor(name)}">●</span> ${name}<small>${money(t.price)}</small></button>`).join('');document.querySelectorAll('.tier-btn').forEach(b=>b.onclick=()=>{state.activeTier=b.dataset.tier;$('tierName').value=b.dataset.tier;$('tierPrice').value=tiers[b.dataset.tier].price;renderTierButtons();if(typeof updateQuickAssignPreview==='function')updateQuickAssignPreview()})}
 let fitK=1;function fitView(){if(!state.layout)return;const b=seatBounds(state.seats);const w=b?b.width:state.layout.coordinate_space.width,h=b?b.height:state.layout.coordinate_space.height;const pad=b?Math.max(medianSeatSize(state.seats)*1.6,Math.max(w,h)*0.045):0;fitK=Math.min(1060/(w+pad*2),660/(h+pad*2));const cx=b?(b.minX+b.maxX)/2:w/2,cy=b?(b.minY+b.maxY)/2:h/2;state.view={x:550-cx*fitK,y:350-cy*fitK,k:fitK};const z=$('zoomSlider');if(z)z.value=100}
 function setZoomPercent(pct){if(!state.layout)return;const p=Math.min(300,Math.max(25,pct));const cx=550,cy=350;const nk=fitK*p/100;state.view.x=cx-(cx-state.view.x)*(nk/state.view.k);state.view.y=cy-(cy-state.view.y)*(nk/state.view.k);state.view.k=nk;const z=$('zoomSlider');if(z)z.value=p;render()}
-function updateBuilderHeading(){const name=$('eventName')?.value.trim();$('venueTitle').textContent=name||'New Event'}
+function plausibleHeading(h,layout){h=(h||'').trim();if(!h||h.length<4)return false;const conf=layout?.heading_confidence;if(layout?.heading_status==='ocr_tesseract'&&conf!=null&&conf<0.55)return false;const words=h.split(/\s+/).filter(Boolean);const letters=h.replace(/[^A-Za-z]/g,'');if(letters.length<6)return false;const avg=words.reduce((a,w)=>a+w.replace(/[^A-Za-z]/g,'').length,0)/Math.max(1,words.length);if(words.length>=2&&avg<3.2)return false;const vowels=(letters.match(/[aeiouAEIOU]/g)||[]).length;if(letters.length>=6&&vowels/letters.length<0.18)return false;return true}
+function displayHeading(){const name=$('eventName')?.value.trim();if(name)return name;const h=state.layout?.heading;return plausibleHeading(h,state.layout)?h.trim():'New Event'}
+function mapHeading(){const d=displayHeading();return d==='New Event'?'Recognised layout':d}
+function updateBuilderHeading(){$('venueTitle').textContent=displayHeading();const mt=$('mapTitle');if(mt&&state.layout)mt.textContent=mapHeading()}
 function render(){const vp=$('mapViewport');vp.setAttribute('transform',`translate(${state.view.x} ${state.view.y}) scale(${state.view.k})`);if(!state.layout){vp.innerHTML='';return}
  const w=state.layout.coordinate_space.width,h=state.layout.coordinate_space.height;let html=`<rect x="0" y="0" width="${w}" height="${h}" fill="${state.showSource?'#f8fafc':(seatThemes[state.seatTheme]?.cleanBg||'#f8fafc')}"/>`;
  if(state.showSource&&state.sourceImage)html+=`<image href="${state.sourceImage}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
@@ -437,13 +460,13 @@ async function handleFile(file,orientation=-1){if(!file)return;state.lastFile=fi
  if(status.status!=='succeeded')throw new Error(status.error||'Recognition failed');
  const result=await(await fetch(`/api/v1/layout-jobs/${job.job_id}/result`)).json();state.result=result;state.layout=result.recognised_layout;state.seats=state.layout.seats;state.selected.clear();
  const artifact=result.artifacts.find(a=>a.name==='recognised_source.png')||result.artifacts.find(a=>a.name.endsWith('_normalised.png'));state.sourceImage=artifact?artifact.url:null;$('emptyState').style.display='none';fitView();render();
- $('headingInput').value=state.layout.heading;const hc=$('headingInputCheck');if(hc)hc.value=state.layout.heading;const hs={embedded_pdf_text:'Heading read from PDF text',ocr_tesseract:'Heading read by OCR from your plan'+(state.layout.heading_confidence?' ('+Math.round(state.layout.heading_confidence*100)+'% confidence)':''),filename_fallback_editable:'Heading from filename — please check/edit'}[state.layout.heading_status]||'';const hn=$('headingSourceNote');if(hn)hn.textContent=hs;updateBuilderHeading();$('venueSubtitle').textContent=`Recognised from ${result.source.original_filename} · ${state.layout.source.replaceAll('_',' ')} · ${state.layout.venue_type.replaceAll('_',' ')}${hs?' · '+hs.toLowerCase():''}`;
- $('mapTitle').textContent=state.layout.heading;$('mapSubtitle').textContent=`${state.seats.length} seats · ${state.layout.row_count} ${state.layout.layout_geometry?.includes('rings')?'rings (rows)':'rows'} · ${state.layout.section_count} sections · ${state.layout.review_count} need review`;
+ const cleanH=plausibleHeading(state.layout.heading,state.layout)?state.layout.heading:'';$('headingInput').value=cleanH;const hc=$('headingInputCheck');if(hc)hc.value=cleanH;const hs={embedded_pdf_text:'Heading read from PDF text',ocr_tesseract:'Heading read by OCR from your plan'+(state.layout.heading_confidence?' ('+Math.round(state.layout.heading_confidence*100)+'% confidence)':''),filename_fallback_editable:'Heading from filename — please check/edit'}[state.layout.heading_status]||'';const hn=$('headingSourceNote');if(hn)hn.textContent=hs;updateBuilderHeading();$('venueSubtitle').textContent=`Recognised from ${result.source.original_filename} · ${state.layout.source.replaceAll('_',' ')} · ${state.layout.venue_type.replaceAll('_',' ')}${hs?' · '+hs.toLowerCase():''}`;
+ $('mapTitle').textContent=mapHeading();$('mapSubtitle').textContent=`${state.seats.length} seats · ${state.layout.row_count} ${state.layout.layout_geometry?.includes('rings')?'rings (rows)':'rows'} · ${state.layout.section_count} sections · ${state.layout.review_count} need review`;
  $('kSource').textContent=result.classification.kind.replaceAll('_',' ');
  $('uploadStatus').innerHTML=`<strong>Recognition complete.</strong><br>${state.seats.length} seats recognised from the uploaded file. ${state.layout.review_count} low-score seats need review.`;
  $('diagnostics').innerHTML=`<strong>Diagnostics</strong><br>Source: ${state.layout.source}<br>Classification: ${result.classification.kind} / ${result.classification.representation_level}<br>Layout geometry: ${state.layout.layout_geometry||'rows'}${state.layout.diagnostics.bowl_tier_count?` · Bowl tiers: ${state.layout.diagnostics.bowl_tier_count}`:''} · Orientation applied: ${state.layout.orientation_degrees_applied||0}°<br>Raw candidates: ${state.layout.diagnostics.raw_contour_candidates} → recognised: ${state.layout.diagnostics.recognised_seat_candidates}<br>${(result.warnings||[]).join('<br>')}`;
  $('exportJsonBtn').disabled=false;$('exportCsvBtn').disabled=false;$('rotate90Btn').disabled=false;$('rotate180Btn').disabled=false;
- $('outputSummary').innerHTML=`<strong>${state.layout.heading}</strong> · ${state.seats.length} seats · ${state.layout.row_count} ${state.layout.layout_geometry?.includes('rings')?'rings (rows)':'rows'} · ${state.layout.section_count} sections · ${state.layout.review_count} need review. The original recognised polygon is shown over your source file; check orientation, then continue.`;
+ $('outputSummary').innerHTML=`<strong>${esc(mapHeading())}</strong> · ${state.seats.length} seats · ${state.layout.row_count} ${state.layout.layout_geometry?.includes('rings')?'rings (rows)':'rows'} · ${state.layout.section_count} sections · ${state.layout.review_count} need review. The original recognised polygon is shown over your source file; check orientation, then continue.`;
  if(window.showSeatingStage)showSeatingStage('output');toast(`${state.seats.length} seats recognised from uploaded plan`)}
  catch(err){$('uploadStatus').innerHTML=`<strong>Recognition could not run.</strong><br>${err.message}<br>Start the SeatAI backend and open this page from http://127.0.0.1:8000/demo.html`;toast('Upload recognition failed')}}
 const fileInput=$('fileInput');function choose(){fileInput.click()}['uploadBtn','uploadTopBtn','chooseBtn'].forEach(id=>$(id).onclick=choose);fileInput.onchange=()=>handleFile(fileInput.files[0]);
@@ -465,7 +488,7 @@ $('saveSeatBtn').onclick=()=>{const s=selectedSeats()[0];if(!s)return toast('Sel
 $('deleteSeatBtn').onclick=()=>{if(!state.selected.size)return toast('Select seats first');state.seats=state.seats.filter(s=>!state.selected.has(s.seat_id));state.selected.clear();render();toast('Selected seats deleted')};
 $('addSeatBtn').onclick=()=>{if(!state.layout)return toast('Upload a plan first');state.addMode=true;toast('Click on the plan where the missed seat belongs')};
 $('nextReviewBtn').onclick=()=>{const s=state.seats.find(x=>x.review_status==='needs_review'&&!state.selected.has(x.seat_id))||state.seats.find(x=>x.review_status==='needs_review');if(!s)return toast('Review queue is clear');state.selected=new Set([s.seat_id]);syncEditor();render();toast(`Review ${s.display_code} · score ${Math.round(s.recognition_score*100)}%`)};
-$('headingInput').oninput=e=>{updateBuilderHeading();$('mapTitle').textContent=e.target.value||'Recognised layout';if(state.layout)state.layout.heading=e.target.value;const hc=$('headingInputCheck');if(hc&&hc.value!==e.target.value)hc.value=e.target.value};
+$('headingInput').oninput=e=>{updateBuilderHeading();$('mapTitle').textContent=($('eventName')?.value.trim())||e.target.value||'Recognised layout';if(state.layout)state.layout.heading=e.target.value;const hc=$('headingInputCheck');if(hc&&hc.value!==e.target.value)hc.value=e.target.value};
 const headingCheckEl=$('headingInputCheck');if(headingCheckEl)headingCheckEl.oninput=e=>{$('headingInput').value=e.target.value;$('headingInput').dispatchEvent(new Event('input'))};
 $('overlayBtn').onclick=()=>{state.showSource=true;$('overlayBtn').classList.add('active');$('cleanBtn').classList.remove('active');render()};$('cleanBtn').onclick=()=>{state.showSource=false;$('cleanBtn').classList.add('active');$('overlayBtn').classList.remove('active');render()};
 $('labelsBtn').onclick=e=>{state.showLabels=!state.showLabels;e.target.classList.toggle('active',state.showLabels);render()};$('reviewOnlyBtn').onclick=e=>{state.reviewOnly=!state.reviewOnly;e.target.classList.toggle('active',state.reviewOnly);render()};
@@ -529,7 +552,7 @@ function updatePublishSummary(){const e=flow.event||readEvent();const assigned={
 function saveFlow(published=true){try{const payload={event:flow.event||readEvent(),tickets:flow.tickets,registrations:flow.registrations,published:published?flow.published:flow.published,eventSaved:flow.eventSaved,seatingFinalised:flow.seatingFinalised,seatShape:state.seatShape,seatTheme:state.seatTheme,layout:state.layout,seats:state.seats,tiers,sourceImage:state.sourceImage&&state.sourceImage.length<1800000?state.sourceImage:null};localStorage.setItem(flowKey,JSON.stringify(payload))}catch(err){console.warn('Could not persist demo flow',err)}}
 function loadFlow(){try{const raw=localStorage.getItem(flowKey);if(!raw)return;const data=JSON.parse(raw);flow.event=data.event;flow.tickets=data.tickets?.length?data.tickets:defaultTickets();flow.registrations=data.registrations||[];flow.published=!!data.published;flow.eventSaved=!!data.eventSaved;flow.seatingFinalised=!!data.seatingFinalised;writeEvent(flow.event);
  if(data.tiers)Object.assign(tiers,data.tiers);if(data.seatShape)state.seatShape=data.seatShape;if(data.seatTheme)state.seatTheme=data.seatTheme;
- if(data.layout&&data.seats?.length){state.layout=data.layout;state.seats=data.seats;state.sourceImage=data.sourceImage;$('emptyState').style.display='none';$('headingInput').value=state.layout.heading;const hc2=$('headingInputCheck');if(hc2)hc2.value=state.layout.heading;updateBuilderHeading();$('mapTitle').textContent=state.layout.heading;$('exportJsonBtn').disabled=false;$('exportCsvBtn').disabled=false;fitView();render()}
+ if(data.layout&&data.seats?.length){state.layout=data.layout;state.seats=data.seats;state.sourceImage=data.sourceImage;$('emptyState').style.display='none';const cleanH2=plausibleHeading(state.layout.heading,state.layout)?state.layout.heading:'';$('headingInput').value=cleanH2;const hc2=$('headingInputCheck');if(hc2)hc2.value=cleanH2;updateBuilderHeading();$('mapTitle').textContent=mapHeading();$('exportJsonBtn').disabled=false;$('exportCsvBtn').disabled=false;fitView();render()}
  }catch(err){console.warn(err)}}
 function renderLanding(){const e=flow.event;const openTickets=flow.tickets.filter(t=>t.status==='open');
  if(!flow.published||!e){$('landingEventCard').innerHTML=`<div class="eyebrow">Demo event</div><h2>No event published yet</h2><div class="meta"><span>Developer flow: Event Builder → Seating Setup & Selector → Ticket Builder → Publish.</span><span>After publishing, customers will see the event here and can register.</span></div><button class="btn primary full" onclick="showView('builderView')">Open Event Builder</button>`;return}
@@ -636,7 +659,7 @@ themeColor=function(tier){const themed=seatThemes[state.seatTheme]?.colors[tier]
 function sortedTierEntries(){return Object.entries(tiers).sort((a,b)=>(a[1].priority||99)-(b[1].priority||99)||a[0].localeCompare(b[0]))}
 function tierCounts(name){const all=state.seats.filter(s=>s.tier===name);return{total:all.length,available:all.filter(s=>s.status==='available').length}}
 renderTierButtons=function(){$('tierButtons').innerHTML=sortedTierEntries().map(([name,t])=>{const c=tierCounts(name);return `<button class="tier-btn ${state.activeTier===name?'active':''}" data-tier="${esc(name)}"><span style="color:${esc(themeColor(name))}">●</span> ${esc(name)} <span class="tier-count">P${t.priority||'-'}</span><small>${money(t.price)} · ${c.available}/${c.total} seats available</small></button>`}).join('');
- document.querySelectorAll('.tier-btn').forEach(b=>b.onclick=()=>{const t=tiers[b.dataset.tier];state.activeTier=b.dataset.tier;$('tierName').value=b.dataset.tier;$('tierPrice').value=t.price;$('tierColor').value=t.color||'#38bdf8';$('tierPriority').value=t.priority||3;renderTierButtons()})};
+ document.querySelectorAll('.tier-btn').forEach(b=>b.onclick=()=>{const t=tiers[b.dataset.tier];state.activeTier=b.dataset.tier;$('tierName').value=b.dataset.tier;$('tierPrice').value=t.price;$('tierColor').value=t.color||'#38bdf8';$('tierPriority').value=t.priority||3;renderTierButtons();if(typeof updateQuickAssignPreview==='function')updateQuickAssignPreview()})};
 const tierPresets={
  racing:[['Exclusive',9999,'#b91c1c',1],['Gold',5999,'#d97706',2],['Silver',3499,'#64748b',3],['Premium',2499,'#7c3aed',4],['Standard',1499,'#0284c7',5]],
  theatre:[['Platinum',2999,'#b45309',1],['Premium',1999,'#6d28d9',2],['Standard',999,'#0369a1',3],['Economy',599,'#047857',4]],

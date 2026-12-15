@@ -82,7 +82,7 @@ def test_v7_seat_shapes_themes_and_simplified_controls():
     # Advanced controls collapsed; pattern/tier controls retained in design stage
     assert 'id="advancedEditor"' in HTML
     assert "<details" in HTML
-    for marker in ["Select seats", "Tiers & prices", "applyPatternBtn", "applyTierBtn"]:
+    for marker in ["Select seats", "Assign Premium / tiers", "applyPatternBtn", "applyTierBtn"]:
         assert marker in HTML
 
 
@@ -295,7 +295,7 @@ def test_three_updates_order_heading_landing_and_zero_qty():
                    "goStep('tickets')", "showSeatingStage('upload')"]:
         assert marker in HTML, marker
     # Heading: cleared event name -> New Event, never filename/layout gibberish
-    assert "name||'New Event'" in HTML
+    assert "displayHeading" in HTML and "'New Event'" in HTML
     assert 'id="venueTitle">New Event<' in HTML
     # Event page auto-fetch + venue/location editable
     for marker in ["syncLandingFromEvent", 'id="eventLocation"', 'id="landingVenue"',
@@ -322,3 +322,24 @@ def test_quick_tier_assignment_presets():
                    'id="undoAssignBtn"', 'id="resetAssignBtn"',
                    "function quickAssign", "function assignTierToSeats"]:
         assert marker in HTML, marker
+
+
+def test_design_panel_scroll_tier_first_and_gibberish_heading():
+    # Right panel independently scrollable under sticky taskbar
+    assert "#seatingSidePanels{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto" in HTML
+    # Tier/premium assignment before seat shapes, compact shape grid
+    assert HTML.index('id="tierAssignPanel"') < HTML.index('id="designStagePanel"')
+    assert "Assign Premium / tiers" in HTML
+    assert "Tap a tier like Premium" in HTML
+    assert ".shape-grid{grid-template-columns:repeat(4,1fr)" in HTML
+    # Gibberish OCR heading suppressed; event name wins, else New Event
+    for marker in ["function plausibleHeading", "function displayHeading",
+                   "conf<0.55", "avg<3.2", "mapHeading()"]:
+        assert marker in HTML, marker
+
+
+def test_design_map_sticky_right_panel_scrolls():
+    assert "#seatingWorkspace>section.card:first-child{position:sticky;top:76px" in HTML
+    assert "max-height:calc(100vh - 92px);overflow:hidden" in HTML
+    assert "#seatingSidePanels{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto" in HTML
+    assert HTML.index('id="tierAssignPanel"') < HTML.index('id="designStagePanel"')
