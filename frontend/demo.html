@@ -412,15 +412,12 @@ function seatShapeElement(s,cls,fill,title,useOriginal=false){const shape=useOri
  if(shape==='round'){const r=Math.max(2,Math.min(s.bbox.width,s.bbox.height)/2);return `<circle class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" cx="${s.centre[0]}" cy="${s.centre[1]}" r="${r}" fill="${fill}"><title>${title}</title></circle>`}
  if(shape==='square'){const r=Math.min(s.bbox.width,s.bbox.height)/2;return `<rect class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" x="${s.centre[0]-r}" y="${s.centre[1]-r}" width="${r*2}" height="${r*2}" rx="${r*.18}" fill="${fill}"><title>${title}</title></rect>`}
  if(shape==='diamond'||shape==='hexagon'){const r=Math.min(s.bbox.width,s.bbox.height)/2,cx=s.centre[0],cy=s.centre[1];const pts=shape==='diamond'?`${cx},${cy-r} ${cx+r},${cy} ${cx},${cy+r} ${cx-r},${cy}`:Array.from({length:6},(_,i)=>{const a=Math.PI/3*i-Math.PI/2;return `${cx+r*Math.cos(a)},${cy+r*Math.sin(a)}`}).join(' ');return `<polygon class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" points="${pts}" fill="${fill}"><title>${title}</title></polygon>`}
- if(shape==='chair'||shape==='traditional'){const c=seatCentre(s);const facing=(s.facing_angle!=null?s.facing_angle:-90);const a=facing*Math.PI/180;
-  /* Chair icon back is at top, front at bottom (facing +90/down by default).
-     Rotate the body so its front faces the centre/track/stage on every side;
-     the serial pill is rendered separately and stays upright. */
-  const rot=(facing-90).toFixed(1);
-  const path=`<g transform="rotate(${rot} ${c[0]} ${c[1]})"><path class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" d="${traditionalPath(s)}" fill="${fill}"><title>${title}</title></path></g>`;
-  const r=Math.min(s.bbox.width,s.bbox.height)*0.62,px=c[0]+r*Math.cos(a),py=c[1]+r*Math.sin(a);
-  const pointer=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${Math.max(1.6,Math.min(s.bbox.width,s.bbox.height)*0.09).toFixed(1)}" fill="#fff" opacity="0.9" pointer-events="none"/>`;
-  return `<g>${path}${pointer}</g>`}
+ if(shape==='chair'||shape==='traditional'){
+  /* One proper direction for every chair: top facing up, straight alignment.
+     The chair design never rotates with seat location around a ring/row and
+     is never inverted; facing_angle stays in the data only. The serial pill
+     is rendered separately and also stays upright. */
+  return `<path class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" d="${traditionalPath(s)}" fill="${fill}"><title>${title}</title></path>`}
  return `<polygon class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" points="${seatPoints(s)}" fill="${fill}"><title>${title}</title></polygon>`}
 /* Auto-fit helpers: fill the map with the recognised seats, not the whole plan page */
 function seatCentre(s){return s.centre||[s.bbox.x+s.bbox.width/2,s.bbox.y+s.bbox.height/2]}
@@ -439,7 +436,8 @@ function isRingSeats(seats){return seats.some(s=>s.ring_index!=null)}
 function annotateFacing(seats){const ring=isRingSeats(seats),b=seatBounds(seats);if(!b)return seats;
  const cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2;
  seats.forEach(s=>{const c=seatCentre(s);
-  /* Chair front faces the centre/track on rings, the screen/stage (up) on rows. */
+  /* Data only: facing toward centre/track (rings) or screen/stage (rows).
+     Chair rendering ignores this and always stays upright, top facing up. */
   s.facing_angle=ring?Math.atan2(cy-c[1],cx-c[0])*180/Math.PI:-90});
  return seats}
 function seatSerialLabel(s,large=false,below=false){const code=s.serial_code||s.display_code;if(!code)return'';
@@ -469,25 +467,23 @@ function sectionPanels(seats){const groups=new Map();
  if(!groups.size)return'';
  const unit=medianSeatSize(seats),pad=unit*1.05,labelSize=Math.max(unit*0.72,10);
  const b=seatBounds(seats),cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2;
+ /* No NORTH/EAST/SOUTH/WEST labels on the map at all. Cardinal section
+    names stay in the seat data/tooltips only, never drawn as map text. */
  const entries=[...groups.values()].map(group=>({group,b:seatBounds(group),
-   name:String(group[0].section_name||group[0].section_id||'Section')}));
- const cardinal=entries.some(e=>/^(north|south|east|west)$/i.test(e.name.trim()));
+   name:String(group[0].section_name||group[0].section_id||'Section')}))
+  .filter(e=>!/^(north|south|east|west)$/i.test(e.name.trim()));
+ if(!entries.length)return'';
  const overlaps=entries.some((e,i)=>entries.some((o,j)=>j>i&&
    e.b.minX-pad<o.b.maxX+pad&&o.b.minX-pad<e.b.maxX+pad&&
    e.b.minY-pad<o.b.maxY+pad&&o.b.minY-pad<e.b.maxY+pad));
- if(isRingSeats(seats)||cardinal||overlaps){
-  /* Ring/quadrant sections share the same bowl, so filled panels would
-     overlap each other and the seats. Labels only, placed outside. */
+ if(isRingSeats(seats)||overlaps){
+  /* Ring sections share the same bowl, so filled panels would overlap each
+     other and the seats. Non-cardinal labels only, placed outside. */
   return entries.map(({group,name})=>{
-   const key=name.trim().toUpperCase();let x=cx,y=cy;
-   if(key==='NORTH'){x=cx;y=b.minY-unit*0.95}
-   else if(key==='SOUTH'){x=cx;y=b.maxY+unit*1.05}
-   else if(key==='EAST'){x=b.maxX+unit*1.05;y=cy}
-   else if(key==='WEST'){x=b.minX-unit*1.05;y=cy}
-   else{const pts=group.map(seatCentre);
-    const gx=pts.reduce((a,p)=>a+p[0],0)/pts.length,gy=pts.reduce((a,p)=>a+p[1],0)/pts.length;
-    const dx=gx-cx,dy=gy-cy,len=Math.hypot(dx,dy)||1;
-    x=gx+dx/len*unit*1.35;y=gy+dy/len*unit*1.35}
+   const pts=group.map(seatCentre);
+   const gx=pts.reduce((a,p)=>a+p[0],0)/pts.length,gy=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+   const dx=gx-cx,dy=gy-cy,len=Math.hypot(dx,dy)||1;
+   const x=gx+dx/len*unit*1.35,y=gy+dy/len*unit*1.35;
    return `<text class="section-label" x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${labelSize}">${esc(name)}</text>`}).join('')}
  return entries.map(({b:gb,name})=>
   `<rect class="section-panel" x="${gb.minX-pad}" y="${gb.minY-pad-labelSize*0.9}" width="${gb.width+pad*2}" height="${gb.height+pad*2+labelSize*0.9}" rx="${unit*0.7}"/><text class="section-label" style="text-anchor:start" x="${gb.minX-pad+unit*0.35}" y="${gb.minY-pad+labelSize*0.15}" font-size="${labelSize}">${esc(name)}</text>`).join('')}

@@ -404,9 +404,10 @@ def test_output_matches_input_oval_no_overlap_centre_serials():
                    'class="centre-stage"', 'class="centre-label"',
                    'class="seat-serial', "ring-guide"]:
         assert marker in HTML, marker
-    # Cardinal labels are placed outside the seat bounds, not as panels
-    assert "key==='NORTH'" in HTML and "b.minY-unit*0.95" in HTML
-    assert "key==='EAST'" in HTML and "b.maxX+unit*1.05" in HTML
+    # No NORTH/EAST/SOUTH/WEST labels on the map at all: cardinal section
+    # names are filtered out of sectionPanels (data/tooltips keep them).
+    assert ".filter(e=>!/^(north|south|east|west)$/i.test(e.name.trim()))" in HTML
+    assert "key==='NORTH'" not in HTML and "key==='EAST'" not in HTML
 
 
 def test_serial_labels_upright_no_duplicate_shape_panel():
@@ -418,11 +419,23 @@ def test_serial_labels_upright_no_duplicate_shape_panel():
     assert 'seatShapeGridVisible' in html
 
 
-def test_chair_faces_centre_on_every_side_labels_upright():
-    # Chair body rotates so its front faces centre/track/stage; serial pill
-    # is separate and stays upright. North seat facing=90 -> rot 0 (back up),
-    # south facing=-90 -> rot -180 (back down), east 180 -> rot 90, west 0 -> -90.
-    assert "const rot=(facing-90).toFixed(1)" in HTML
-    assert 'transform="rotate(${rot} ${c[0]} ${c[1]})"' in HTML
-    assert "Math.atan2(cy-c[1],cx-c[0])" in HTML
+def test_chair_always_upright_one_direction_labels_upright():
+    # Althaf: chair/traditional seats are one proper direction everywhere,
+    # top facing up, straight alignment. The chair design must NOT rotate
+    # with seat location around a ring/row and must never be inverted.
+    # facing_angle may stay in the data, but rendering ignores it.
+    chair_branch = HTML.split("if(shape==='chair'||shape==='traditional')")[1].split(
+        "return `<polygon")[0]
+    assert "traditionalPath(s)" in chair_branch
+    assert "rotate(" not in chair_branch
+    assert "s.facing_angle" not in chair_branch
+    assert "const rot=(facing-90)" not in HTML
+    # Serial pill is separate and stays upright; centre label stays.
     assert "seat-serial-wrap" in HTML
+    assert "'RACE TRACK'" in HTML
+    # No cardinal map labels anywhere in sectionPanels.
+    panels = HTML.split("function sectionPanels(seats)")[1].split(
+        "function rowGuides(seats)")[0]
+    assert "/^(north|south|east|west)$/i" in panels
+    for word in ["'NORTH'", "'SOUTH'", "'EAST'", "'WEST'"]:
+        assert word not in panels
