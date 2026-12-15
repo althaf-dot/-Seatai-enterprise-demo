@@ -82,7 +82,7 @@ def test_v7_seat_shapes_themes_and_simplified_controls():
     # Advanced controls collapsed; pattern/tier controls retained in design stage
     assert 'id="advancedEditor"' in HTML
     assert "<details" in HTML
-    for marker in ["Select seats", "Assign Premium / tiers", "applyPatternBtn", "applyTierBtn"]:
+    for marker in ["Select seats", "2. Choose ticket", "applyPatternBtn", "applyTierBtn"]:
         assert marker in HTML
 
 
@@ -175,8 +175,8 @@ def test_v9_simple_ui_declutter():
     assert "body.simple-landing .basket-pill" in HTML
     assert "body.simple-landing #siteFooter" in HTML
     # Design default: shape + suggested tiers + apply; theme/custom collapsed
-    assert "More options — theme" in HTML
-    assert "More options — custom tier" in HTML
+    assert "More options — seat shape &amp; theme" in HTML
+    assert "More options — bulk presets" in HTML
     assert "Apply Suggested Tiers" in HTML and "Apply tier" in HTML
     # Landing builder default fields visible, font/colour collapsed
     assert HTML.index('id="landingPictures"') < HTML.index("More options — font & colour")
@@ -238,8 +238,8 @@ def test_no_dummy_heading_data_zoom_bar_and_more_shapes():
 
 def test_customer_map_autofit_booked_taken_and_section_panels():
     for marker in ["function fittedSeatViewBox(svg,seats)", "function seatBounds(seats)",
-                   "fittedSeatViewBox(svg,state.seats)", "fittedSeatViewBox(svg,seats)",
-                   "sectionPanels(state.seats)", "rowGuides(state.seats)",
+                   "fittedSeatViewBox(svg,disp)", "fittedSeatViewBox(svg,seats)",
+                   "sectionPanels(disp)", "rowGuides(disp)",
                    "sectionPanels(seats)", "rowGuides(seats)",
                    'class="section-panel"', 'class="section-label"', 'class="row-guide"',
                    "function enlargedSeat(", "function bookedMark(s)", "function selectedMark(s)",
@@ -310,7 +310,7 @@ def test_three_updates_order_heading_landing_and_zero_qty():
 
 
 def test_quick_tier_assignment_presets():
-    for marker in ["Quick assign", 'data-quick-assign="selected"',
+    for marker in ["Bulk presets", 'data-quick-assign="selected"',
                    'data-quick-assign="alternate_seats"',
                    'data-quick-assign="alternate_rows"',
                    'data-quick-assign="front_rows"',
@@ -329,8 +329,8 @@ def test_design_panel_scroll_tier_first_and_gibberish_heading():
     assert "#seatingSidePanels{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto" in HTML
     # Tier/premium assignment before seat shapes, compact shape grid
     assert HTML.index('id="tierAssignPanel"') < HTML.index('id="designStagePanel"')
-    assert "Assign Premium / tiers" in HTML
-    assert "Tap a tier like Premium" in HTML
+    assert "2. Choose ticket" in HTML
+    assert "1. Select ring / row / seats" in HTML
     assert ".shape-grid{grid-template-columns:repeat(4,1fr)" in HTML
     # Gibberish OCR heading suppressed; event name wins, else New Event
     for marker in ["function plausibleHeading", "function displayHeading",
@@ -353,3 +353,25 @@ def test_ring_row_selection_simple():
     assert "data-ring-row" in html
     assert "Alternate rings / rows" in html
     assert "isRingLayout" in html
+
+
+def test_clean_layout_serialize_and_simple_design_view():
+    # Clean layout toggle default on, original overlay remains for Upload/Check
+    for marker in ['id="cleanLayoutToggleBtn"', 'id="customerCleanToggleBtn"',
+                   "Clean layout: On", "cleanLayout:true",
+                   "function cleanLayoutSeats", "function displaySeats",
+                   "serial_code", "quadFitY"]:
+        assert marker in HTML, marker
+    # Design: one clear view, only 3 steps visible, bulk/shapes collapsed
+    assert "1. Select ring / row / seats" in HTML
+    assert "2. Choose ticket" in HTML
+    assert "3. OK — apply" in HTML
+    assert 'id="bulkOkBtn"' in HTML and "OK — Apply ticket" in HTML
+    assert 'id="bulkSelectionSummary"' in HTML
+    assert "More options — bulk presets" in HTML
+    assert "More options — seat shape &amp; theme" in HTML
+    # 3-step order in the panel: select -> ticket -> OK, presets after OK
+    assert HTML.index("1. Select ring / row / seats") < HTML.index('id="tierButtons"')
+    assert HTML.index('id="tierButtons"') < HTML.index('id="bulkOkBtn"')
+    assert HTML.index('id="bulkOkBtn"') < HTML.index("More options — bulk presets")
+    assert HTML.index('id="bulkOkBtn"') < HTML.index('id="seatShapeGrid"')

@@ -215,7 +215,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
  <div class="top" style="margin-top:28px"><div><h2 id="customerEventTitle">Register</h2><p id="customerEventMeta"></p></div></div>
  <section class="card panel"><h3>1. Choose your ticket</h3><p>Pick a ticket type. You will choose your seat next.</p><div class="ticket-table" id="customerTickets"></div>
  <div class="grid2"><div class="field"><label>Quantity</label><input type="number" id="customerQty" value="0" min="0" max="10"></div><div class="field"><label>Selected seats</label><input id="customerSeatSummary" readonly value="No seat selected yet"></div></div></section>
- <section class="card" style="margin-top:16px"><div class="card-head"><div><h3>2. Choose your seat</h3><p id="customerMapHint">Choose a ticket type first.</p></div></div><div class="seat-map-shell"><div class="orientation-bar">▲ Screen / Track this way</div><div class="orientation-note">Orientation guide only — seats are shown from the approved recognised layout.</div><svg class="customer-map" id="customerMap" viewBox="0 0 1100 700" role="img" aria-label="Seat layout"></svg></div><div class="legend" id="customerLegend"></div><div class="booking-bar" id="bookingBar"><div id="bookingSummary">Select a ticket type and seat(s) to continue.</div><button class="btn primary" id="bookingContinueBtn">Continue →</button></div></section>
+ <section class="card" style="margin-top:16px"><div class="card-head"><div><h3>2. Choose your seat</h3><p id="customerMapHint">Choose a ticket type first.</p></div></div><div class="seat-map-shell"><div class="orientation-bar">▲ Screen / Track this way</div><div class="orientation-note">Orientation guide only — seats are shown from the approved recognised layout. <button class="chip active" id="customerCleanToggleBtn" type="button">Clean layout: On</button></div><svg class="customer-map" id="customerMap" viewBox="0 0 1100 700" role="img" aria-label="Seat layout"></svg></div><div class="legend" id="customerLegend"></div><div class="booking-bar" id="bookingBar"><div id="bookingSummary">Select a ticket type and seat(s) to continue.</div><button class="btn primary" id="bookingContinueBtn">Continue →</button></div></section>
  <section class="card panel" id="registrationDetails" style="margin-top:16px"><h3>3. Your details</h3><p>Your name, phone and email.</p><div class="grid3"><div class="field"><label>Full name *</label><input id="customerName" autocomplete="name" placeholder="Your name"></div><div class="field"><label>Phone number *</label><input id="customerPhone" type="tel" autocomplete="tel" placeholder="+91 98765 43210"></div><div class="field"><label>Email *</label><input id="customerEmail" type="email" autocomplete="email" placeholder="you@example.com"></div></div>
  <div class="summary" id="customerSummary"></div><button class="btn primary full" id="confirmRegistrationBtn" style="margin-top:14px">Confirm Registration</button><div id="registrationSuccess" style="margin-top:14px"></div></section>
 </div></section>
@@ -261,7 +261,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 <div class="stage-nav"><button class="btn back-link" id="outputBackBtn">← Back</button><button class="btn primary" id="outputContinueBtn">Looks right — Continue →</button></div></section>
 <div class="workspace" id="seatingWorkspace">
 <section class="card"><div class="card-head"><div><h3 id="mapTitle">Recognised layout</h3><p id="mapSubtitle">Upload a plan to begin</p></div>
-<details class="more-options"><summary>More options</summary><div class="toolbar"><button class="chip active" id="overlayBtn">Source + Seats</button><button class="chip" id="cleanBtn">Clean Layout</button><button class="chip" id="labelsBtn">Labels</button><button class="chip" id="reviewOnlyBtn">Review Only</button></div></details></div>
+<button class="chip active" id="cleanLayoutToggleBtn" type="button" title="Even spacing, same overall shape">Clean layout: On</button><details class="more-options"><summary>More options</summary><div class="toolbar"><button class="chip active" id="overlayBtn">Source + Seats</button><button class="chip" id="cleanBtn">Clean Layout</button><button class="chip" id="labelsBtn">Labels</button><button class="chip" id="reviewOnlyBtn">Review Only</button></div></details></div>
 <div class="map-wrap" id="mapWrap"><svg id="seatMap" viewBox="0 0 1100 700" aria-label="Recognised seating layout"><g id="mapViewport"></g></svg>
 <div class="empty" id="emptyState"><div class="empty-box"><h3>Drop your seating plan here</h3><p>PDF, JPG, PNG or WebP.</p><button class="btn primary" id="chooseBtn">Choose PDF / Image</button> <button class="btn" id="pasteBtnEmpty">📋 Paste Screenshot</button><p>Or press <span class="kbd">Ctrl</span> + <span class="kbd">V</span> to paste a screenshot directly.</p></div></div></div>
 <div class="legend"><span>Drag to move · click a seat to select · use zoom bar to resize</span><span class="zoom-bar"><button class="btn" id="zoomOutBtn" type="button">−</button><label>Zoom <input type="range" id="zoomSlider" min="25" max="300" value="100" step="5"></label><button class="btn" id="zoomInBtn" type="button">+</button><button class="btn" id="zoomFitBtn" type="button">Fit</button></span></div></section>
@@ -278,10 +278,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 <div class="notice" id="uploadStatus">Waiting for a seating plan.</div><div class="progress"><div id="progressBar"></div></div>
 <div class="field"><label>Venue heading</label><input id="headingInput" placeholder="Recognised heading will appear here"></div></details></section>
 
-<section class="card panel design-only" id="tierAssignPanel" style="margin-bottom:16px"><h3>Assign Premium / tiers</h3><p><strong>1.</strong> Tap a tier like Premium. <strong>2.</strong> Click seats on the map, or tap a Quick assign method below.</p>
+<section class="card panel design-only" id="tierAssignPanel" style="margin-bottom:16px"><h3>Design seats</h3>
+<div class="notice" id="bulkSteps"><strong>1.</strong> Select ring / row / seats &nbsp;→&nbsp; <strong>2.</strong> Choose ticket &nbsp;→&nbsp; <strong>3.</strong> OK</div>
+<h4 style="margin:14px 0 6px">1. Select ring / row / seats</h4>
+<div style="font-size:13px;opacity:.85">Tap <span id="ringRowTitle">Ring 1, Ring 2 or Row 1</span>, or click seats on the clean layout.</div>
+<div class="ring-row-list" id="ringRowButtons"><span style="opacity:.75">Upload a plan to see rings/rows here.</span></div>
+<h4 style="margin:16px 0 6px">2. Choose ticket</h4>
 <div class="tiers" id="tierButtons"></div>
-<div class="notice" id="quickAssignBox"><strong>Quick assign</strong> — pick a tier above, then tap a method. <span id="quickAssignPreview"></span>
-<div style="margin-top:12px"><strong id="ringRowTitle">Select ring / row</strong><div style="font-size:13px;opacity:.85">Tap Ring 1, Ring 2 or Row 1 to select that full circle/row. Then tap Apply tier or a Quick assign method.</div><div class="ring-row-list" id="ringRowButtons"><span style="opacity:.75">Upload a plan to see rings/rows here.</span></div></div>
+<h4 style="margin:16px 0 6px">3. OK — apply</h4>
+<div class="notice" id="bulkSelectionSummary">No seats selected yet. Select a ring/row, choose a ticket, then tap OK.</div>
+<button class="btn primary full" id="bulkOkBtn" type="button" style="font-size:18px;padding:14px">OK — Apply ticket</button>
+<details class="more-options" style="margin-top:14px"><summary>More options — bulk presets &amp; advanced</summary>
+<div class="notice" id="quickAssignBox"><strong>Bulk presets</strong> — pick a ticket above, then tap a method. <span id="quickAssignPreview"></span>
 <div class="grid2" style="margin-top:10px">
 <button class="btn" data-quick-assign="selected" type="button">Clicked / selected seats</button>
 <button class="btn" data-quick-assign="alternate_seats" type="button">Alternate seats (one-after-one)</button>
@@ -295,16 +303,16 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 <div class="grid2" style="margin-top:10px"><button class="btn" id="quickPresetFrontBackBtn" type="button">Preset: Front = Premium, Back = Standard</button>
 <span><button class="btn" id="undoAssignBtn" type="button">Undo assignment</button> <button class="btn" id="resetAssignBtn" type="button">Reset tiers</button></span></div></div>
 <div class="notice" id="suggestedTiersBox">Suggested tiers will appear here based on the event/venue type.</div>
-<div class="grid2"><button class="btn" id="applySuggestedTiersBtn" type="button">Apply Suggested Tiers</button></div><details class="more-options"><summary>More options — custom tier</summary><div class="grid2"><div class="field"><label>Tier name</label><input id="tierName" value="Premium"></div><div class="field"><label>Price ₹</label><input type="number" id="tierPrice" value="1999" min="0"></div></div>
+<div class="grid2"><button class="btn" id="applySuggestedTiersBtn" type="button">Apply Suggested Tiers</button></div>
+<div class="grid2"><div class="field"><label>Tier name</label><input id="tierName" value="Premium"></div><div class="field"><label>Price ₹</label><input type="number" id="tierPrice" value="1999" min="0"></div></div>
 <div class="grid2"><button class="btn" id="saveCustomTierBtn" type="button">Save Custom Tier</button></div>
 <div class="grid2"><div class="field"><label>Tier colour</label><input type="color" id="tierColor" value="#a78bfa"></div><div class="field"><label>Priority (1 = highest)</label><input type="number" id="tierPriority" value="2" min="1" max="99"></div></div>
-<p style="font-size:12px">Custom names are welcome — for example Exclusive, Gold, Silver or Paddock Club. Suggested tiers are added without deleting your existing tiers or seat assignments.</p>
+<p style="font-size:12px">Custom names are welcome — for example Exclusive, Gold, Silver or Paddock Club.</p>
 <div class="field"><label>Seat status</label><select id="statusSelect"><option value="available">Available</option><option value="reserved">Reserved</option><option value="occupied">Occupied</option><option value="blocked">Blocked</option></select></div>
-</details><button class="btn primary full" id="applyTierBtn">Apply tier</button>
-<div class="bars" id="tierBars"></div></section>
+<button class="btn full" id="applyTierBtn" type="button">Apply tier</button>
+<div class="bars" id="tierBars"></div></details></section>
 
-<section class="card panel design-only" id="designStagePanel"><h3>4. Design seats</h3><p>Assign tiers above, then choose a seat shape.</p>
-<div class="field"><label>Seat shape</label><div class="shape-grid" id="seatShapeGrid">
+<section class="card panel design-only" id="designStagePanel"><details class="more-options"><summary>More options — seat shape &amp; theme</summary><div class="field"><label>Seat shape</label><div class="shape-grid" id="seatShapeGrid">
 <button class="shape-btn" data-seat-shape="traditional"><span class="shape-icon">🪑</span>Traditional Seat<small>Classic chair symbol</small></button>
 <button class="shape-btn active" data-seat-shape="polygon"><span class="shape-icon">⬟</span>Polygon<small>Recommended · recognised shape</small></button>
 <button class="shape-btn" data-seat-shape="round"><span class="shape-icon">●</span>Round<small>Circle symbol</small></button>
@@ -316,7 +324,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 <button class="theme-btn active" data-seat-theme="midnight"><span class="theme-swatch"><i style="background:#f59e0b"></i><i style="background:#a78bfa"></i><i style="background:#38bdf8"></i></span>Midnight<small>Dark stage</small></button>
 <button class="theme-btn" data-seat-theme="classic"><span class="theme-swatch"><i style="background:#b45309"></i><i style="background:#6d28d9"></i><i style="background:#0369a1"></i></span>Classic Light<small>Bright hall</small></button>
 <button class="theme-btn" data-seat-theme="royal"><span class="theme-swatch"><i style="background:#facc15"></i><i style="background:#e879f9"></i><i style="background:#22d3ee"></i></span>Royal Gold<small>Premium event</small></button></div></div>
-</details><div class="stage-nav"><button class="btn back-link" id="designBackBtn">← Back</button></div><div id="finaliseSlot"></div></section>
+</details></details><div class="stage-nav"><button class="btn back-link" id="designBackBtn">← Back</button></div><div id="finaliseSlot"></div></section>
 
 <section class="card panel design-only" style="margin-top:16px"><h3>Select seats</h3><p>Pick a pattern, then select.</p>
 <details class="more-options"><summary>More options</summary><div class="field"><label>Scope</label><select id="scopeSelect"><option value="all">All recognised seats</option><option value="section">Selected seat’s section</option><option value="row">Selected seat’s row</option></select></div>
@@ -383,7 +391,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 <script>
 const $=id=>document.getElementById(id);
 const tiers={Platinum:{price:2999,color:'#f59e0b'},Premium:{price:1999,color:'#a78bfa'},Standard:{price:999,color:'#38bdf8'},Economy:{price:599,color:'#34d399'},VIP:{price:3999,color:'#f472b6'}};
-const state={lastFile:null,layout:null,result:null,seats:[],selected:new Set(),sourceImage:null,view:{x:0,y:0,k:1},showSource:true,showLabels:false,reviewOnly:false,addMode:false,activeTier:'Premium',seatShape:'polygon',seatTheme:'midnight'};
+const state={lastFile:null,layout:null,result:null,seats:[],selected:new Set(),sourceImage:null,view:{x:0,y:0,k:1},showSource:true,cleanLayout:true,showLabels:false,reviewOnly:false,addMode:false,activeTier:'Premium',seatShape:'polygon',seatTheme:'midnight'};
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)}
 function money(v){return '₹'+Number(v||0).toLocaleString('en-IN')}
 const seatThemes={midnight:{bg:'#0a1930',cleanBg:'#f8fafc',colors:{Platinum:'#f59e0b',Premium:'#a78bfa',Standard:'#38bdf8',Economy:'#34d399',VIP:'#f472b6'}},
@@ -425,13 +433,81 @@ function rowGuides(seats){const rows=new Map();
   return `<polyline class="row-guide" points="${pts.map(pt=>pt.join(',')).join(' ')}"/>`}).join('')}
 function enlargedSeat(s,cls,fill,title,scale=1.22){const c=seatCentre(s);
  return `<g transform="translate(${c[0]} ${c[1]}) scale(${scale}) translate(${-c[0]} ${-c[1]})">${seatShapeElement({...s,centre:c},cls,fill,title)}</g>`}
+
+/* ===== Clean / serialize layout: even spacing, same overall shape =====
+   Rings -> equal angular spacing on the fitted ellipse for that ring.
+   Rows  -> equal spacing along the row, preserving its span and curvature,
+            so triangle stays triangle, oval oval, round round, square square.
+   Serial numbers are per ring/row: R1-1, R1-2, ... sorted around/along. */
+function cleanSeatCopy(s,cx,cy,unit,serial){
+ const r=unit/2,poly=Array.from({length:8},(_,i)=>{const a=Math.PI/4*i-Math.PI/8;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]});
+ return {...s,centre:[cx,cy],bbox:{x:cx-r,y:cy-r,width:unit,height:unit},polygon:poly,serial_code:serial}}
+function quadFitY(pts){ /* least-squares y = a x^2 + b x + c, fallback linear/constant */
+ if(pts.length<3){const y=pts.length?pts[0][1]:0;return()=>y}
+ let sx=0,sx2=0,sx3=0,sx4=0,sy=0,sxy=0,sx2y=0;const n=pts.length;
+ pts.forEach(([x,y])=>{sx+=x;sx2+=x*x;sx3+=x*x*x;sx4+=x*x*x*x;sy+=y;sxy+=x*y;sx2y+=x*x*y});
+ const A=[[sx4,sx3,sx2,sx2y],[sx3,sx2,sx,sxy],[sx2,sx,n,sy]];
+ for(let i=0;i<3;i++){let piv=i;for(let r=i;r<3;r++)if(Math.abs(A[r][i])>Math.abs(A[piv][i]))piv=r;
+  if(Math.abs(A[piv][i])<1e-9)return()=>sy/n;[A[i],A[piv]]=[A[piv],A[i]];
+  for(let r=0;r<3;r++){if(r===i)continue;const f=A[r][i]/A[i][i];for(let c=i;c<4;c++)A[r][c]-=f*A[i][c]}}
+ const a=A[0][3]/A[0][0],b=A[1][3]/A[1][1],c=A[2][3]/A[2][2];
+ return x=>a*x*x+b*x+c}
+function cleanLayoutSeats(seats,ringLayout){
+ if(!seats||!seats.length)return[];
+ const unit=Math.max(6,medianSeatSize(seats)*0.92);
+ const b=seatBounds(seats),cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2;
+ const keyOf=s=>ringLayout?(s.ring_index??s.row_index??1):(s.row_index??1);
+ const groups=new Map();
+ seats.forEach(s=>{const k=ringLayout?keyOf(s):`${s.section_id||s.section_name||''}|${keyOf(s)}`;
+  if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s)});
+ const out=[];
+ if(ringLayout){
+  let prevRx=0,prevRy=0;
+  [...groups.entries()].sort((a,b2)=>a[0]-b2[0]).forEach(([ring,group])=>{
+   const pts=group.map(seatCentre);
+   let rx=Math.sqrt(2*pts.reduce((a,p)=>a+(p[0]-cx)**2,0)/pts.length);
+   let ry=Math.sqrt(2*pts.reduce((a,p)=>a+(p[1]-cy)**2,0)/pts.length);
+   rx=Math.max(rx,prevRx+unit*1.55,unit*1.2);ry=Math.max(ry,prevRy+unit*1.55,unit*1.2);
+   prevRx=rx;prevRy=ry;
+   const sorted=[...group].sort((s1,s2)=>{
+     const a1=Math.atan2(seatCentre(s1)[1]-cy,seatCentre(s1)[0]-cx);
+     const a2=Math.atan2(seatCentre(s2)[1]-cy,seatCentre(s2)[0]-cx);
+     return ((a1+Math.PI/2+2*Math.PI)%(2*Math.PI))-((a2+Math.PI/2+2*Math.PI)%(2*Math.PI))});
+   const circ=[...group].sort((s1,s2)=>Math.atan2(seatCentre(s1)[1]-cy,seatCentre(s1)[0]-cx)-Math.atan2(seatCentre(s2)[1]-cy,seatCentre(s2)[0]-cx));
+   const angles=circ.map(s=>Math.atan2(seatCentre(s)[1]-cy,seatCentre(s)[0]-cx));
+   let gapI=0,gapMax=-1;
+   angles.forEach((a,i)=>{const next=angles[(i+1)%angles.length]+(i===angles.length-1?2*Math.PI:0);
+     if(next-a>gapMax){gapMax=next-a;gapI=i}});
+   const full=gapMax<Math.PI*0.85, start=angles[(gapI+1)%angles.length];
+   const span=full?2*Math.PI:(2*Math.PI-gapMax);
+   const ordered=circ.slice(gapI+1).concat(circ.slice(0,gapI+1));
+   /* serial order: clockwise from top, independent of aisle start */
+   const serialOf=new Map(sorted.map((s,i)=>[s.seat_id,`R${ring}-${i+1}`]));
+   ordered.forEach((s,i)=>{
+     const a=full?start+span*i/ordered.length:(ordered.length>1?start+span*i/(ordered.length-1):start);
+     out.push(cleanSeatCopy(s,cx+rx*Math.cos(a),cy+ry*Math.sin(a),unit,serialOf.get(s.seat_id)))})});
+ }else{
+  groups.forEach(group=>{
+   const sorted=[...group].sort((s1,s2)=>(s1.position_in_row??0)-(s2.position_in_row??0)||seatCentre(s1)[0]-seatCentre(s2)[0]);
+   const pts=sorted.map(seatCentre),row=keyOf(sorted[0]);
+   const minX=Math.min(...pts.map(p=>p[0])),maxX=Math.max(...pts.map(p=>p[0]));
+   const span=Math.max(maxX-minX,(sorted.length-1)*unit*1.5),midX=(minX+maxX)/2;
+   const yAt=quadFitY(pts);
+   sorted.forEach((s,i)=>{
+     const x=sorted.length>1?midX-span/2+span*i/(sorted.length-1):midX;
+     out.push(cleanSeatCopy(s,x,yAt(x),unit,`R${row}-${i+1}`))})});
+ }
+ return out}
+function displaySeats(){return (!state.showSource&&state.cleanLayout)?cleanLayoutSeats(state.seats,isRingLayout()):state.seats}
+function syncCleanToggles(){[['cleanLayoutToggleBtn'],['customerCleanToggleBtn']].forEach(([id])=>{const el=$(id);if(el){el.textContent=`Clean layout: ${state.cleanLayout?'On':'Off'}`;el.classList.toggle('active',state.cleanLayout)}})}
+function setCleanLayout(on){state.cleanLayout=on;syncCleanToggles();fitView();render();if(typeof renderCustomerMap==='function')renderCustomerMap()}
 function bookedMark(s){const c=seatCentre(s),r=Math.min(s.bbox.width,s.bbox.height)*0.34,w=Math.max(1.6,Math.min(s.bbox.width,s.bbox.height)*0.15);
  return `<path class="seat-mark booked-x" stroke-width="${w}" d="M ${c[0]-r} ${c[1]-r} L ${c[0]+r} ${c[1]+r} M ${c[0]+r} ${c[1]-r} L ${c[0]-r} ${c[1]+r}"/>`}
 function selectedMark(s){const c=seatCentre(s),r=Math.min(s.bbox.width,s.bbox.height)*0.42,w=Math.max(1.8,Math.min(s.bbox.width,s.bbox.height)*0.17);
  return `<path class="seat-mark selected-check" stroke-width="${w}" d="M ${c[0]-r} ${c[1]} L ${c[0]-r*0.25} ${c[1]+r*0.75} L ${c[0]+r} ${c[1]-r*0.8}"/>`}
 function seatMapLegend(tierHtml=''){return `<span><i class="legend-swatch" style="background:#38bdf8"></i>Available</span><span><i class="legend-swatch" style="background:#22c55e;color:#fff">✓</i>Selected</span><span><i class="legend-swatch" style="background:#94a3b8">✕</i>Booked / Taken</span>`+tierHtml}
-function renderTierButtons(){$('tierButtons').innerHTML=Object.entries(tiers).map(([name,t])=>`<button class="tier-btn ${state.activeTier===name?'active':''}" data-tier="${name}"><span style="color:${themeColor(name)}">●</span> ${name}<small>${money(t.price)}</small></button>`).join('');document.querySelectorAll('.tier-btn').forEach(b=>b.onclick=()=>{state.activeTier=b.dataset.tier;$('tierName').value=b.dataset.tier;$('tierPrice').value=tiers[b.dataset.tier].price;renderTierButtons();if(typeof updateQuickAssignPreview==='function')updateQuickAssignPreview()})}
-let fitK=1;function fitView(){if(!state.layout)return;const b=seatBounds(state.seats);const w=b?b.width:state.layout.coordinate_space.width,h=b?b.height:state.layout.coordinate_space.height;const pad=b?Math.max(medianSeatSize(state.seats)*1.6,Math.max(w,h)*0.045):0;fitK=Math.min(1060/(w+pad*2),660/(h+pad*2));const cx=b?(b.minX+b.maxX)/2:w/2,cy=b?(b.minY+b.maxY)/2:h/2;state.view={x:550-cx*fitK,y:350-cy*fitK,k:fitK};const z=$('zoomSlider');if(z)z.value=100}
+function renderTierButtons(){$('tierButtons').innerHTML=Object.entries(tiers).map(([name,t])=>`<button class="tier-btn ${state.activeTier===name?'active':''}" data-tier="${name}"><span style="color:${themeColor(name)}">●</span> ${name}<small>${money(t.price)}</small></button>`).join('');document.querySelectorAll('.tier-btn').forEach(b=>b.onclick=()=>{state.activeTier=b.dataset.tier;$('tierName').value=b.dataset.tier;$('tierPrice').value=tiers[b.dataset.tier].price;renderTierButtons();if(typeof updateQuickAssignPreview==='function')updateQuickAssignPreview();updateStats()})}
+let fitK=1;function fitView(){if(!state.layout)return;const b=seatBounds(displaySeats());const w=b?b.width:state.layout.coordinate_space.width,h=b?b.height:state.layout.coordinate_space.height;const pad=b?Math.max(medianSeatSize(state.seats)*1.6,Math.max(w,h)*0.045):0;fitK=Math.min(1060/(w+pad*2),660/(h+pad*2));const cx=b?(b.minX+b.maxX)/2:w/2,cy=b?(b.minY+b.maxY)/2:h/2;state.view={x:550-cx*fitK,y:350-cy*fitK,k:fitK};const z=$('zoomSlider');if(z)z.value=100}
 function setZoomPercent(pct){if(!state.layout)return;const p=Math.min(300,Math.max(25,pct));const cx=550,cy=350;const nk=fitK*p/100;state.view.x=cx-(cx-state.view.x)*(nk/state.view.k);state.view.y=cy-(cy-state.view.y)*(nk/state.view.k);state.view.k=nk;const z=$('zoomSlider');if(z)z.value=p;render()}
 function plausibleHeading(h,layout){h=(h||'').trim();if(!h||h.length<4)return false;const conf=layout?.heading_confidence;if(layout?.heading_status==='ocr_tesseract'&&conf!=null&&conf<0.55)return false;const words=h.split(/\s+/).filter(Boolean);const letters=h.replace(/[^A-Za-z]/g,'');if(letters.length<6)return false;const avg=words.reduce((a,w)=>a+w.replace(/[^A-Za-z]/g,'').length,0)/Math.max(1,words.length);if(words.length>=2&&avg<3.2)return false;const vowels=(letters.match(/[aeiouAEIOU]/g)||[]).length;if(letters.length>=6&&vowels/letters.length<0.18)return false;return true}
 function displayHeading(){const name=$('eventName')?.value.trim();if(name)return name;const h=state.layout?.heading;return plausibleHeading(h,state.layout)?h.trim():'New Event'}
@@ -440,19 +516,21 @@ function updateBuilderHeading(){$('venueTitle').textContent=displayHeading();con
 function render(){const vp=$('mapViewport');vp.setAttribute('transform',`translate(${state.view.x} ${state.view.y}) scale(${state.view.k})`);if(!state.layout){vp.innerHTML='';return}
  const w=state.layout.coordinate_space.width,h=state.layout.coordinate_space.height;let html=`<rect x="0" y="0" width="${w}" height="${h}" fill="${state.showSource?'#f8fafc':(seatThemes[state.seatTheme]?.cleanBg||'#f8fafc')}"/>`;
  if(state.showSource&&state.sourceImage)html+=`<image href="${state.sourceImage}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
- if(!state.showSource)html+=sectionPanels(state.seats)+rowGuides(state.seats);
- html+=state.seats.map(s=>{const dim=state.reviewOnly&&s.review_status!=='needs_review';
+ const disp=displaySeats();
+ if(!state.showSource)html+=sectionPanels(disp)+rowGuides(disp);
+ html+=disp.map(s=>{const dim=state.reviewOnly&&s.review_status!=='needs_review';
  const cls=`seat ${state.selected.has(s.seat_id)?'selected':''} ${s.review_status==='needs_review'?'review':''} ${dim?'dim':''}`;
- const title=`${s.section_name} · ${s.display_code} · Row ${s.row_index}, position ${s.position_in_row} · ${s.tier} ${money(s.price)} · score ${Math.round(s.recognition_score*100)}%`;
+ const title=`${s.serial_code?s.serial_code+' · ':''}${s.section_name} · ${s.display_code} · Row ${s.row_index}, position ${s.position_in_row} · ${s.tier} ${money(s.price)} · score ${Math.round(s.recognition_score*100)}%`;
  const shape=state.showSource?seatShapeElement(s,cls,seatColor(s),title,true):enlargedSeat(s,cls,seatColor(s),title,1.3);
  const mark=!state.showSource&&['occupied','booked','reserved'].includes(s.status)?bookedMark(s):'';
- return `<g>${shape}${mark}${state.showLabels?`<text class="seat-label" x="${s.centre[0]}" y="${s.centre[1]}">${s.display_code}</text>`:''}</g>`}).join('');
+ return `<g>${shape}${mark}${state.showLabels?`<text class="seat-label" x="${s.centre[0]}" y="${s.centre[1]}">${s.serial_code||s.display_code}</text>`:''}</g>`}).join('');
  vp.innerHTML=html;vp.querySelectorAll('.seat').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();selectSeat(el.dataset.id,e.shiftKey)}));updateStats()}
 function selectSeat(id,multi){if(!multi)state.selected.clear();state.selected.has(id)?state.selected.delete(id):state.selected.add(id);syncEditor();render()}
 function selectedSeats(){return state.seats.filter(s=>state.selected.has(s.seat_id))}
 function syncEditor(){const s=selectedSeats()[0];if(!s)return;$('editLabel').value=s.label||'';$('editRow').value=s.row_index;$('editSection').value=s.section_name}
 function updateAnalytics(){const total=state.seats.length;const booked=state.seats.filter(x=>['occupied','booked','reserved'].includes(x.status)).length;const blocked=state.seats.filter(x=>x.status==='blocked').length;const avail=Math.max(0,total-booked-blocked);const set=(id,v)=>{const el=$(id);if(el)el.textContent=v};set('aTotal',total);set('aAvailable',avail);set('aBooked',booked);set('aOccupancy',(total?Math.round(booked/total*100):0)+'% occupancy');set('aReview',state.seats.filter(x=>x.review_status==='needs_review').length);set('aTiers',Object.keys(tiers).length);const st=$('organiserStatus');if(st)st.textContent=localStorage.getItem('seatai_token')?'Organiser: logged in':'Organiser: not logged in'}
 function updateStats(){updateAnalytics();if(typeof renderRingRowButtons==='function')renderRingRowButtons();const selected=selectedSeats();$('kTotal').textContent=state.seats.length;$('kRows').textContent=state.layout?new Set(state.seats.map(s=>s.row_index)).size:0;$('kSections').textContent=state.layout?new Set(state.seats.map(s=>s.section_id)).size:0;$('kSelected').textContent=selected.length;$('kReview').textContent=state.seats.filter(s=>s.review_status==='needs_review').length;$('kValue').textContent=money(selected.reduce((a,s)=>a+s.price,0))+' selected value';
+ const bulk=$('bulkSelectionSummary');if(bulk)bulk.innerHTML=selected.length?`<strong>${selected.length} seat(s) selected</strong> → Ticket: <strong>${esc(state.activeTier)}</strong> ${money(tiers[state.activeTier]?.price||0)} → tap <strong>OK</strong>`:'No seats selected yet. Select a ring/row, choose a ticket, then tap OK.';
  $('selectionSummary').textContent=selected.length?`${selected.length} seat(s) selected · ${money(selected.reduce((a,s)=>a+s.price,0))}`:'No seats selected.';
  $('selectionList').innerHTML=selected.slice(0,40).map(s=>`<div class="selection-item"><span>${s.section_name} · ${s.display_code}</span><strong>${s.tier} · ${money(s.price)}</strong></div>`).join('');
  const byTier={};state.seats.forEach(s=>{byTier[s.tier]=(byTier[s.tier]||0)+1});$('tierBars').innerHTML=Object.entries(byTier).map(([name,count])=>`<div class="bar-row"><div><span>${name}</span><span>${count} seats</span></div><div class="bar"><i style="width:${state.seats.length?count/state.seats.length*100:0}%;background:${themeColor(name)}"></i></div></div>`).join('')}
@@ -492,7 +570,9 @@ $('addSeatBtn').onclick=()=>{if(!state.layout)return toast('Upload a plan first'
 $('nextReviewBtn').onclick=()=>{const s=state.seats.find(x=>x.review_status==='needs_review'&&!state.selected.has(x.seat_id))||state.seats.find(x=>x.review_status==='needs_review');if(!s)return toast('Review queue is clear');state.selected=new Set([s.seat_id]);syncEditor();render();toast(`Review ${s.display_code} · score ${Math.round(s.recognition_score*100)}%`)};
 $('headingInput').oninput=e=>{updateBuilderHeading();$('mapTitle').textContent=($('eventName')?.value.trim())||e.target.value||'Recognised layout';if(state.layout)state.layout.heading=e.target.value;const hc=$('headingInputCheck');if(hc&&hc.value!==e.target.value)hc.value=e.target.value};
 const headingCheckEl=$('headingInputCheck');if(headingCheckEl)headingCheckEl.oninput=e=>{$('headingInput').value=e.target.value;$('headingInput').dispatchEvent(new Event('input'))};
-$('overlayBtn').onclick=()=>{state.showSource=true;$('overlayBtn').classList.add('active');$('cleanBtn').classList.remove('active');render()};$('cleanBtn').onclick=()=>{state.showSource=false;$('cleanBtn').classList.add('active');$('overlayBtn').classList.remove('active');render()};
+$('overlayBtn').onclick=()=>{state.showSource=true;$('overlayBtn').classList.add('active');$('cleanBtn').classList.remove('active');render()};$('cleanBtn').onclick=()=>{state.showSource=false;state.cleanLayout=true;syncCleanToggles();$('cleanBtn').classList.add('active');$('overlayBtn').classList.remove('active');fitView();render()};
+$('cleanLayoutToggleBtn').onclick=()=>{state.showSource=false;setCleanLayout(!state.cleanLayout)};
+const custCleanBtn=$('customerCleanToggleBtn');if(custCleanBtn)custCleanBtn.onclick=()=>setCleanLayout(!state.cleanLayout);
 $('labelsBtn').onclick=e=>{state.showLabels=!state.showLabels;e.target.classList.toggle('active',state.showLabels);render()};$('reviewOnlyBtn').onclick=e=>{state.reviewOnly=!state.reviewOnly;e.target.classList.toggle('active',state.reviewOnly);render()};
 function download(name,content,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click()}
 $('exportJsonBtn').onclick=()=>download('seatai-recognised-layout.json',JSON.stringify({design:{seatShape:state.seatShape,seatTheme:state.seatTheme},event:flow.event,tickets:flow.tickets,registrations:flow.registrations,heading:$('headingInput').value,source:state.result?.source,layout:state.layout,seats:state.seats},null,2),'application/json');
@@ -534,7 +614,7 @@ function renderTicketRows(){const tierNames=Object.keys(tiers);$('ticketRows').i
 function setStep(step){const active=step==='output'?'upload':step;document.querySelectorAll('#builderSteps .step').forEach(b=>b.classList.toggle('active',b.dataset.step===active))}
 function showSeatingStage(stage){$('builderView').dataset.stage=stage;setStep(stage);
  if(stage==='output'){state.showSource=true;$('overlayBtn').classList.add('active');$('cleanBtn').classList.remove('active');render()}
- if(stage==='design'){state.showSource=false;$('cleanBtn').classList.add('active');$('overlayBtn').classList.remove('active');render()}
+ if(stage==='design'){state.showSource=false;state.cleanLayout=true;syncCleanToggles();$('cleanBtn').classList.add('active');$('overlayBtn').classList.remove('active');fitView();render()}
  window.scrollTo({top:0,behavior:'smooth'})}
 window.showSeatingStage=showSeatingStage;
 function goStep(step){showSeatingStage(step)}
@@ -743,15 +823,16 @@ renderLanding=function(){renderLandingV6();const e=flow.event;
  else{document.body.classList.remove('simple-landing');$('defaultHero').style.display=''}};
 /* Customer booking map: Available / Selected / Booked / Unavailable */
 renderCustomerMap=function(){const svg=$('customerMap');if(!state.layout){svg.innerHTML='';return}
- fittedSeatViewBox(svg,state.seats);const t=selectedTicket();
+ const disp=state.cleanLayout?cleanLayoutSeats(state.seats,isRingLayout()):state.seats;
+ fittedSeatViewBox(svg,disp);const t=selectedTicket();
  $('customerMapHint').textContent=t?`Select ${$('customerQty').value} available ${t.tier} seat(s). Booked / Taken seats are grey with ✕ and cannot be selected.`:'Choose a ticket type first.';
  svg.style.background='linear-gradient(180deg,#fbfdff,#eef5fb)';
- svg.innerHTML=sectionPanels(state.seats)+rowGuides(state.seats)+state.seats.map(s=>{const chosen=flow.customerSeats.has(s.seat_id);const booked=['occupied','booked','reserved'].includes(s.status);
+ svg.innerHTML=sectionPanels(disp)+rowGuides(disp)+disp.map(s=>{const chosen=flow.customerSeats.has(s.seat_id);const booked=['occupied','booked','reserved'].includes(s.status);
   const eligible=t&&s.tier===t.tier&&s.status==='available';
   const cls=chosen?'chosen':booked?'booked':eligible?'available':'unavailable';
   const fill=chosen?'#22c55e':booked?'#94a3b8':eligible?themeColor(s.tier):'#dbe5ef';
   const label=chosen?'Selected':booked?'Booked / Taken':eligible?'Available':'Unavailable';
-  return enlargedSeat(s,`customer-seat ${cls}`,fill,`${s.section_name} · ${s.display_code} · ${s.tier} · ${money(s.price)} · ${label}`)+(booked?bookedMark(s):chosen?selectedMark(s):'')}).join('');
+  return enlargedSeat(s,`customer-seat ${cls}`,fill,`${s.serial_code?s.serial_code+' · ':''}${s.section_name} · ${s.display_code} · ${s.tier} · ${money(s.price)} · ${label}`)+(booked?bookedMark(s):chosen?selectedMark(s):'')}).join('');
  svg.querySelectorAll('[data-seat]').forEach(el=>el.onclick=()=>{const seat=state.seats.find(s=>s.seat_id===el.dataset.seat),ticket=selectedTicket();
   if(['occupied','booked','reserved'].includes(seat.status))return toast('That seat is Booked / Taken');
   if(!ticket||seat.tier!==ticket.tier||seat.status!=='available')return toast('That seat is unavailable for this ticket type');
@@ -880,6 +961,7 @@ function quickAssign(method){const rows=[...new Set(state.seats.map(s=>s.row_ind
  else if(method==='whole')seats=[...state.seats];
  assignTierToSeats(seats)}
 document.querySelectorAll('[data-quick-assign]').forEach(b=>b.onclick=()=>quickAssign(b.dataset.quickAssign));
+const bulkOk=$('bulkOkBtn');if(bulkOk)bulkOk.onclick=()=>{if(!state.selected.size)return toast('Step 1: select a ring, row or seats first');$('applyTierBtn').click()};
 $('quickPresetFrontBackBtn').onclick=()=>{if(!state.seats.length)return toast('Upload and recognise a plan first');
  const rows=[...new Set(state.seats.map(s=>s.row_index))].sort((a,b)=>a-b);
  const n=Math.min(rows.length,Math.max(1,+$('quickRowCount').value||Math.ceil(rows.length/2)));
@@ -926,7 +1008,8 @@ async function loadPublicBooking(){
  }catch(err){toast(err.message)}}
 function renderPublicSeats(){
  const svg=$('publicSeatMap');
- const seats=publicBooking.seats.map(seat=>({...seat,seat_id:seat.seat_key,centre:seatCentre(seat)}));
+ const rawSeats=publicBooking.seats.map(seat=>({...seat,seat_id:seat.seat_key,centre:seatCentre(seat)}));
+ const seats=state.cleanLayout?cleanLayoutSeats(rawSeats,rawSeats.some(s=>s.ring_index!=null)):rawSeats;
  fittedSeatViewBox(svg,seats);
  svg.innerHTML=sectionPanels(seats)+rowGuides(seats)+seats.map(seat=>{
   const selected=publicBooking.selected.has(seat.seat_key);
@@ -936,7 +1019,7 @@ function renderPublicSeats(){
   const cls=selected?'chosen':booked?'booked':(wrongTier||unavailable)?'unavailable':'available';
   const fill=selected?'#22c55e':booked?'#94a3b8':(wrongTier||unavailable)?'#dbe5ef':themeColor(seat.tier);
   const label=selected?'Selected':booked?'Booked / Taken':(wrongTier||unavailable)?'Unavailable':'Available';
-  const title=esc(`${seat.section_name||''} · ${seat.display_code||seat.seat_key} · ${seat.tier||''} · ${label}`);
+  const title=esc(`${seat.serial_code?seat.serial_code+' · ':''}${seat.section_name||''} · ${seat.display_code||seat.seat_key} · ${seat.tier||''} · ${label}`);
   return enlargedSeat(seat,`customer-seat ${cls}`,fill,title).replace('data-seat=',`data-public-seat="${esc(seat.seat_key)}" data-seat=`)+(booked?bookedMark(seat):selected?selectedMark(seat):'')}).join('');
  svg.querySelectorAll('[data-public-seat]').forEach(el=>el.onclick=()=>{
   const seat=publicBooking.seats.find(x=>x.seat_key===el.dataset.publicSeat);
