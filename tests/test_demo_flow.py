@@ -375,3 +375,14 @@ def test_clean_layout_serialize_and_simple_design_view():
     assert HTML.index('id="tierButtons"') < HTML.index('id="bulkOkBtn"')
     assert HTML.index('id="bulkOkBtn"') < HTML.index("More options — bulk presets")
     assert HTML.index('id="bulkOkBtn"') < HTML.index('id="seatShapeGrid"')
+
+
+def test_visible_seat_shape_selector_and_serials():
+    # Seat shape selector visible in Design panel, not buried in More options
+    assert 'id="seatShapeGridVisible"' in HTML
+    visible = HTML.index('id="seatShapeGridVisible"')
+    assert HTML.index('id="bulkOkBtn"') < visible
+    for shape in ["traditional", "polygon", "round", "square", "diamond", "hexagon", "chair"]:
+        assert f'data-seat-shape="{shape}"' in HTML[visible:visible + 2000]
+    assert "function ensureSeatSerials" in HTML
+    assert "serial_number" in HTML and "serial_code" in HTML

@@ -871,6 +871,94 @@ def _exclude_text_region_seats(seats, heading_bbox, words):
     return kept, rejected
 
 
+def _reject_outside_seating_area(seats, width, height, heading_bbox=None):
+    """Reject false seats outside the main seating extent.
+
+    Heading/legend/footer symbols form tiny groups separated from the main
+    seat cloud by a large empty gap. Real sections are large groups or sit
+    inside the main extent, so they are kept.
+    """
+    if len(seats) < 20:
+        return seats, 0, None
+    # Seats sitting on the heading box are letters, not seats.
+    kept=[]
+    rejected=0
+    if heading_bbox:
+        for seat in seats:
+            cx,cy=seat["centre"]; b=heading_bbox
+            if b["x"]-4<=cx<=b["x"]+b["width"]+4 and b["y"]-4<=cy<=b["y"]+b["height"]+4 and seat["bbox"]["width"]*seat["bbox"]["height"] < max(b["width"]*b["height"],1)*0.5:
+                rejected+=1
+            else: kept.append(seat)
+        seats=kept
+    if len(seats)<20: return seats,rejected,None
+    centres=np.array([s["centre"] for s in seats],dtype=float)
+    median_size=float(np.median([max(s["bbox"]["width"],s["bbox"]["height"]) for s in seats]))
+    # nearest-neighbour distances (sample for speed on huge plans)
+    idx=np.arange(len(seats))
+    if len(seats)>2500: idx=np.linspace(0,len(seats)-1,2500).astype(int)
+    nn=[]
+    for i in idx:
+        d=np.hypot(centres[:,0]-centres[i,0],centres[:,1]-centres[i,1]); d[i]=1e18
+        nn.append(float(d.min()))
+    gap=float(np.clip(np.median(nn)*2.2, median_size*2.5, median_size*4.5))
+    parent=list(range(len(seats)))
+    def find(i):
+        while parent[i]!=i:
+            parent[i]=parent[parent[i]]; i=parent[i]
+        return i
+    cell=max(gap,1.0); buckets=defaultdict(list)
+    for i,s in enumerate(seats): buckets[(int(s["centre"][0]//cell),int(s["centre"][1]//cell))].append(i)
+    for i,s in enumerate(seats):
+        bx,by=int(s["centre"][0]//cell),int(s["centre"][1]//cell)
+        for dx in (-1,0,1):
+            for dy in (-1,0,1):
+                for j in buckets.get((bx+dx,by+dy),[]):
+                    if j>i and math.hypot(s["centre"][0]-seats[j]["centre"][0],s["centre"][1]-seats[j]["centre"][1])<=gap:
+                        ri,rj=find(i),find(j)
+                        if ri!=rj: parent[rj]=ri
+    groups=defaultdict(list)
+    for i,s in enumerate(seats): groups[find(i)].append(s)
+    ordered=sorted(groups.values(),key=len,reverse=True)
+    main=[s for g in ordered if len(g)>=max(5,len(seats)*0.03) for s in g] or ordered[0]
+    xs=[s["centre"][0] for s in main]; ys=[s["centre"][1] for s in main]
+    pad=median_size*2.5
+    extent={"x":round(min(xs)-pad,2),"y":round(min(ys)-pad,2),"width":round(max(xs)-min(xs)+2*pad,2),"height":round(max(ys)-min(ys)+2*pad,2)}
+    out=[]
+    for g in ordered:
+        tiny=len(g)<max(4,len(seats)*0.02)
+        for s in g:
+            cx,cy=s["centre"]
+            outside=not(extent["x"]<=cx<=extent["x"]+extent["width"] and extent["y"]<=cy<=extent["y"]+extent["height"])
+            margin_zone=cy<height*0.10 or cy>height*0.92 or cx<width*0.04 or cx>width*0.96
+            if tiny and (outside or margin_zone):
+                rejected+=1
+            else: out.append(s)
+    return (out if len(out)>=12 else seats), (rejected if len(out)>=12 else 0), extent
+
+
+def _assign_serials(seats, circular):
+    """Automatic serial for every seat: global number + R<ring/row>-<pos>."""
+    def key(s):
+        ring=s.get("ring_index") or s.get("row_index") or 1
+        if circular and s.get("angle_degrees") is not None:
+            return (ring, (float(s["angle_degrees"])+90)%360)
+        return (ring, s.get("position_in_row") or 0, s["centre"][0])
+    ordered=sorted(seats,key=key)
+    per_ring=defaultdict(int)
+    for n,seat in enumerate(ordered,start=1):
+        ring=seat.get("ring_index") or seat.get("row_index") or 1
+        per_ring[ring]+=1
+        seat["position_in_row"]=per_ring[ring]
+        seat["position_parity"]="odd" if per_ring[ring]%2 else "even"
+        seat["serial_number"]=n
+        seat["serial_code"]=f"R{ring}-{per_ring[ring]}"
+        seat["seat_id"]=f"seat_{n:06d}"
+        if not seat.get("label"):
+            seat["display_code"]=seat["serial_code"]
+            seat["display_code_status"]="inferred_position_only"
+    return ordered
+
+
 def build_recognised_layout(
     *,
     rgb: np.ndarray,
@@ -962,6 +1050,17 @@ def build_recognised_layout(
     heading_status = ("embedded_pdf_text" if text_info["heading"]
                       else "ocr_tesseract" if ocr_info.get("heading")
                       else "filename_fallback_editable")
+    seats, outside_rejected, seating_extent = _reject_outside_seating_area(seats, width, height, heading_bbox)
+    if outside_rejected:
+        circular = _circular_geometry(seats, width, height)
+        layout_geometry = "circular_rings" if circular else "rows"
+        if circular:
+            _assign_circular_rows_and_sections(seats, circular)
+        else:
+            _assign_rows(seats)
+            _assign_sections(seats, width, height)
+        _assign_text(seats, extraction, render_scale, width, height)
+    seats = _assign_serials(seats, bool(circular))
     is_stadium = bool(circular) and (
         text_info["venue_type"] == "stadium"
         or "stadium" in original_filename.lower()
@@ -991,6 +1090,7 @@ def build_recognised_layout(
         "review_count": sum(1 for s in seats if s["review_status"] == "needs_review"),
         "seats": seats,
         "structures": _detect_structures(rgb, seats),
+        "seating_extent": seating_extent,
         "diagnostics": {
             **diagnostics,
             "pdf_vector_seat_candidates": len(vector_seats),
@@ -1000,6 +1100,8 @@ def build_recognised_layout(
             "heading_confidence": ocr_info.get("confidence"),
             "chosen_source": source,
             "text_region_seats_rejected": text_rejected,
+            "outside_seating_area_rejected": outside_rejected,
+            "seating_extent": seating_extent,
             "letter_vs_seat_filter": "repeated_shape_size_cluster_plus_text_region_exclusion",
             "layout_geometry": layout_geometry,
             "angular_coverage": circular["angular_coverage"] if circular else None,

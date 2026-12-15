@@ -178,3 +178,24 @@ def test_round_ring_parametrics_large_heading_and_rotations():
         assert layout["row_count"] == 3
         assert counts == expected
         assert sum(counts) == layout["seat_count"]
+
+
+def test_serial_numbers_and_outside_seating_area_rejection():
+    img = np.full((1100, 1600, 3), 255, dtype=np.uint8)
+    cv2.putText(img, "KOCHI RACE STADIUM", (430, 80), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (10, 30, 70), 5)
+    for r in range(5):
+        for c in range(10):
+            x, y = 320 + c * 100, 300 + r * 100
+            cv2.rectangle(img, (x, y), (x + 64, y + 54), (0, 115, 200), -1)
+    # Legend symbols far below the seating area must not become seats.
+    for c in range(3):
+        x = 200 + c * 100
+        cv2.rectangle(img, (x, 1010), (x + 64, 1064), (0, 115, 200), -1)
+    layout = recognise(img, "race_stadium.png")
+    assert layout["seat_count"] == 50
+    assert [s["serial_number"] for s in layout["seats"]] == list(range(1, 51))
+    codes = [s["serial_code"] for s in layout["seats"]]
+    assert len(set(codes)) == 50 and codes[0] == "R1-1" and codes[-1] == "R5-10"
+    assert all(s["display_code"] == s["serial_code"] for s in layout["seats"])
+    assert layout["seating_extent"]
+    assert all(s["centre"][1] < 900 for s in layout["seats"])
