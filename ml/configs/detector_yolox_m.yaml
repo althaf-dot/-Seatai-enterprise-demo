@@ -1,0 +1,23 @@
+experiment:
+  name: detector_yolox_m_v0
+  description: Apache-2.0 fallback detector
+task: detector
+model:
+  family: yolox
+  size: m
+  licence: Apache-2.0
+  pretrained_weights: /path/to/yolox_m.pth
+data:
+  prepared_dir: training-data/prepared
+  tile_dir: training-data/tiles
+  synthetic_cap_ratio: 0.5
+training:
+  epochs: 100
+  batch_size: 16
+  image_size: 1024
+  framework_dir: /path/to/YOLOX
+evaluation:
+  score_threshold: 0.25
+  iou_threshold: 0.5
+export:
+  format: onnx

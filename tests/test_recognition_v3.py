@@ -1,0 +1,114 @@
+"""V3 adaptive recognition: circular rings, orientation, screenshots.
+
+Uses the synthetic demo-pack plans (train/demo only, never accuracy proof).
+Counts are asserted with tolerance; structure and orientation are exact.
+"""
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+
+from backend.app.recognition import build_recognised_layout
+
+SAMPLES = Path(__file__).resolve().parents[1] / "demo-pack" / "sample-plans"
+
+
+def load(name: str) -> np.ndarray:
+    return cv2.cvtColor(cv2.imread(str(SAMPLES / name)), cv2.COLOR_BGR2RGB)
+
+
+def recognise(rgb: np.ndarray, name: str = "plan.png", **kwargs) -> dict:
+    return build_recognised_layout(
+        rgb=rgb, extraction={}, render_scale=1.0, original_filename=name, **kwargs
+    )
+
+
+@pytest.mark.skipif(not SAMPLES.exists(), reason="demo-pack samples not present")
+def test_circular_arena_uses_rings_and_auto_flips_upside_down_plan():
+    # This sample is stored upside down; title-box evidence must flip it.
+    layout = recognise(load("synthetic_circular_arena_000044.png"))
+    assert layout["orientation_degrees_applied"] == 180
+    assert layout["layout_geometry"] == "circular_rings"
+    assert 520 <= layout["seat_count"] <= 620
+    assert layout["section_count"] >= 3
+    for seat in layout["seats"]:
+        assert seat["row_index"] >= 1
+        assert seat["position_in_row"] >= 1
+        assert seat["section_id"]
+        assert seat["display_code"]
+
+
+@pytest.mark.skipif(not SAMPLES.exists(), reason="demo-pack samples not present")
+def test_rectangular_screenshot_sideways_is_corrected_not_circular():
+    rgb = load("synthetic_rectangular_000042.png")
+    shot = np.rot90(rgb, k=-1)  # sideways screenshot
+    shot = cv2.resize(shot, None, fx=0.55, fy=0.55)
+    ok, encoded = cv2.imencode(
+        ".jpg", cv2.cvtColor(shot, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 72]
+    )
+    assert ok
+    shot = cv2.cvtColor(cv2.imdecode(encoded, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+    layout = recognise(shot, "screenshot.jpg")
+    assert layout["orientation_degrees_applied"] == 270
+    assert layout["layout_geometry"] == "rows"
+    assert 280 <= layout["seat_count"] <= 380
+
+
+@pytest.mark.skipif(not SAMPLES.exists(), reason="demo-pack samples not present")
+def test_forced_orientation_overrides_auto():
+    layout = recognise(
+        load("synthetic_rectangular_000042.png"), forced_orientation_degrees=180
+    )
+    assert layout["orientation_degrees_applied"] == 180
+    assert layout["seat_count"] >= 280
+
+
+def _stadium_plan(rx0: int, ry0: int, sections: int = 8) -> tuple[np.ndarray, int]:
+    """Circular/elliptical stadium bowl: 12 rings, 2 bowl tiers, radial aisles."""
+    import math
+
+    img = np.full((1750, 2200, 3), 248, np.uint8)
+    cx, cy = 1100, 930
+    cv2.putText(img, "CIRCULAR STADIUM", (760, 80), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (20, 20, 20), 3)
+    cv2.ellipse(img, (cx, cy), (rx0 - 80, ry0 - 65), 0, 0, 360, (190, 220, 190), -1)
+    cv2.putText(img, "PITCH", (1030, 940), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (40, 90, 40), 2)
+    total = 0
+    for ring in range(12):
+        rx = rx0 + ring * 42 + (55 if ring >= 6 else 0)
+        ry = ry0 + ring * 34 + (44 if ring >= 6 else 0)
+        # Place seats by arc length, as real stadium rings do; uniform
+        # parametric angle would crush seats together at the oval ends.
+        samples = np.linspace(0, 2 * math.pi, 4000, endpoint=False)
+        points = np.column_stack([rx * np.cos(samples), ry * np.sin(samples)])
+        steps = np.hypot(*np.diff(np.vstack([points, points[:1]]), axis=0).T)
+        cumulative = np.concatenate([[0], np.cumsum(steps)])
+        count = int(cumulative[-1] / 36)
+        for index in range(count):
+            target = cumulative[-1] * index / count
+            sample = int(np.searchsorted(cumulative, target)) % len(samples)
+            angle = float(samples[sample])
+            pos = math.degrees(angle) % (360 / sections)
+            if pos < 3.0 or pos > 360 / sections - 3.0:
+                continue
+            x, y = int(cx + rx * math.cos(angle)), int(cy + ry * math.sin(angle))
+            cv2.circle(img, (x, y), 11, (35, 95, 180), -1)
+            cv2.circle(img, (x, y), 11, (20, 50, 100), 1)
+            total += 1
+    return img, total
+
+
+@pytest.mark.parametrize(
+    "rx0,ry0,sections",
+    [(330, 330, 8), (500, 300, 8), (560, 260, 12)],
+)
+def test_circular_stadium_bowl_rings_sections_and_tiers(rx0, ry0, sections):
+    img, total = _stadium_plan(rx0, ry0, sections)
+    layout = recognise(img, "circular_stadium.png")
+    assert layout["layout_geometry"] == "circular_stadium_rings"
+    assert layout["venue_type"] == "circular_stadium"
+    assert abs(layout["seat_count"] - total) <= total * 0.03
+    assert layout["row_count"] == 12
+    assert layout["section_count"] >= sections - 1
+    assert layout["diagnostics"]["bowl_tier_count"] == 2
+    assert {seat["bowl_tier"] for seat in layout["seats"]} == {1, 2}

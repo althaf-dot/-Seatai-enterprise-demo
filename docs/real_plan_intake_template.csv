@@ -1,0 +1,3 @@
+filename,page_number,rights_status,provenance,layout_families,input_type,representation_level,venue_group_id,template_group_id,languages,quality,notes
+example_theatre.pdf,1,licensed_for_training,"Venue licence agreement ref XXX","theatre;curved;multi_section",vector_text_pdf,individual_seats,venue_example,template_example,en,clean,"Individual seats and labels visible"
+example_stadium.png,1,evaluation_only,"Customer supplied for evaluation only","football_stadium;multi_section",png,rows_or_blocks,venue_stadium,template_stadium,en,dense,"Block-only plan; do not invent seats"

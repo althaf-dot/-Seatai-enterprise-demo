@@ -1,0 +1,25 @@
+# PP-YOLOE+ CPU training environment (Python 3.12, Linux x86_64)
+# PaddleDetection is cloned separately at release/2.9; see docs/PP_YOLOE_TRAINING_ENV.md.
+# Install PaddlePaddle from the official CPU index first:
+#   pip install paddlepaddle==3.0.0 -i https://www.paddlepaddle.org.cn/packages/stable/cpu/
+numpy==1.26.4
+opencv-python-headless==4.10.0.84
+Pillow>=10.4,<12
+PyYAML>=6.0,<7
+tqdm>=4.66,<5
+typeguard>=4.3,<5
+visualdl>=2.5,<3
+shapely>=2.0,<3
+scipy>=1.13,<2
+terminaltables>=3.1,<4
+Cython>=3.0,<4
+pycocotools==2.0.8
+packaging>=24,<26
+scikit-learn>=1.5,<2
+setuptools>=70,<81
+imageio>=2.34,<3
+scikit-image==0.24.0
+tifffile==2024.8.30
+lazy-loader>=0.4,<1
+# imgaug==0.4.0 is installed with --no-deps by scripts/setup_pp_yoloe_cpu.sh
+# because its metadata requires opencv-python, while SeatAI uses headless OpenCV.

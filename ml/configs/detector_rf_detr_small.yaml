@@ -1,0 +1,22 @@
+experiment:
+  name: detector_rf_detr_small_v0
+  description: Apache-2.0 challenger detector; do not use plus/XL sizes under default policy
+task: detector
+model:
+  family: rf-detr
+  size: small
+  licence: Apache-2.0
+  pretrained_weights: null
+data:
+  prepared_dir: training-data/prepared
+  tile_dir: training-data/tiles
+  synthetic_cap_ratio: 0.5
+training:
+  epochs: 60
+  batch_size: 8
+  image_size: 1024
+evaluation:
+  score_threshold: 0.25
+  iou_threshold: 0.5
+export:
+  format: onnx

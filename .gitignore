@@ -1,0 +1,15 @@
+.venv/
+.venv-training/
+.pip-cache/
+.seatai-demo-data/
+data/
+dataset/
+synthetic-v0/
+training-data/
+runs/
+ml/vendor/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+*.log

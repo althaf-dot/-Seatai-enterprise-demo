@@ -1,0 +1,25 @@
+experiment:
+  name: detector_pp_yoloe_plus_m_v0
+  description: Primary Apache-2.0 detector candidate for seat symbols
+task: detector
+model:
+  family: pp-yoloe-plus
+  size: m
+  licence: Apache-2.0
+  pretrained_weights: null
+data:
+  prepared_dir: training-data/prepared
+  tile_dir: training-data/tiles
+  synthetic_cap_ratio: 0.5
+training:
+  epochs: 80
+  batch_size: 2  # CPU smoke default; increase on GPU
+  image_size: 1024
+  framework_dir: ml/vendor/PaddleDetection
+  framework_config: configs/ppyoloe/ppyoloe_plus_seatai_m.yml
+evaluation:
+  score_threshold: 0.25
+  iou_threshold: 0.5
+export:
+  format: onnx
+  opset: 11
