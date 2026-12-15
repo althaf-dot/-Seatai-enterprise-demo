@@ -225,8 +225,30 @@ body.simple-landing .site-header{justify-content:space-between}
 <button class="btn full" id="landingFullPreviewBtn" style="margin-top:12px">Preview event page</button></div></div>
 <div class="stage-nav"><button class="btn back-link" id="landingBackBtn">← Back</button><button class="btn primary" id="landingContinueBtn">Continue →</button></div></section>
 <section class="card panel" id="publishPanel" style="margin-top:16px"><h3>7. Publish</h3><p>Check the summary, then publish.</p>
-<div class="summary" id="publishSummary"></div><div class="grid2" style="margin-top:14px"><button class="btn primary" id="publishEventBtn">Publish Event</button><button class="btn" id="previewCustomerBtn">Preview event page</button></div><div class="stage-nav"><button class="btn back-link" id="publishBackBtn">← Back</button></div></section>
-</main></div><div class="toast" id="toast"></div>
+<div class="summary" id="publishSummary"></div><div class="grid2" style="margin-top:14px"><button class="btn primary" id="publishEventBtn">Publish Event</button><button class="btn" id="previewCustomerBtn">Preview event page</button></div>
+<details class="more-options"><summary>More options — Save to server (optional organiser account)</summary>
+<p style="color:var(--muted)">The demo still works without an account. Log in only to save the event, confirmed seating layout and event page on the server and get a public event link.</p>
+<div class="grid3"><div class="field"><label>Your name</label><input id="serverName" autocomplete="name" placeholder="Organiser name"></div><div class="field"><label>Email</label><input id="serverEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label>Password</label><input id="serverPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters"></div></div>
+<div class="actions" style="justify-content:flex-start"><button class="btn" id="serverRegisterBtn">Create account</button><button class="btn" id="serverLoginBtn">Log in</button><button class="btn" id="serverLogoutBtn">Log out</button></div>
+<p id="serverAccountStatus" style="color:var(--muted)">Not logged in to the server.</p>
+<div class="grid2"><button class="btn" id="saveToServerBtn">Save to server</button><button class="btn primary" id="publishToServerBtn">Publish on server</button></div>
+<p id="serverSaveStatus" style="color:var(--muted)"></p></details><div class="stage-nav"><button class="btn back-link" id="publishBackBtn">← Back</button></div></section>
+</main></div>
+<section id="publicBookingView" class="view"><div class="customer-wrap">
+<h2 id="publicEventTitle">Event</h2><p id="publicEventMeta" style="color:var(--muted)"></p>
+<section class="card panel"><h3>1. Choose your ticket</h3><div id="publicCategories" class="ticket-cards"></div></section>
+<section class="card panel" style="margin-top:16px"><h3>2. Choose your seat</h3>
+<p><span style="color:#38bdf8">■</span> Available &nbsp;<span style="color:#34d399">■</span> Selected &nbsp;<span style="color:#64748b">■</span> Booked</p>
+<svg id="publicSeatMap" class="customer-map" role="img" aria-label="Seat layout"></svg>
+<p id="publicSeatSummary">Select a ticket, then tap available seats.</p></section>
+<section class="card panel" style="margin-top:16px"><h3>3. Your details</h3>
+<div class="grid3"><div class="field"><label>Full name *</label><input id="publicName" autocomplete="name"></div>
+<div class="field"><label>Phone *</label><input id="publicPhone" type="tel" autocomplete="tel"></div>
+<div class="field"><label>Email *</label><input id="publicEmail" type="email" autocomplete="email"></div></div>
+<button class="btn primary full" id="publicConfirmBtn">Confirm registration</button>
+<div id="publicConfirmation" style="margin-top:14px"></div></section>
+</div></section>
+<div class="toast" id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
 const tiers={Platinum:{price:2999,color:'#f59e0b'},Premium:{price:1999,color:'#a78bfa'},Standard:{price:999,color:'#38bdf8'},Economy:{price:599,color:'#34d399'},VIP:{price:3999,color:'#f472b6'}};
@@ -309,7 +331,7 @@ renderTierButtons();render();
 /* ===== v5 structural flow ===== */
 const flow={event:null,tickets:[],registrations:[],published:false,selectedTicketId:null,customerSeats:new Set(),eventSaved:false,seatingFinalised:false};
 const flowKey='seatai_demo_v5';
-function showView(name){['landingView','builderView','customerView'].forEach(id=>$(id).classList.toggle('active',id===name));window.scrollTo({top:0,behavior:'smooth'})}
+function showView(name){['landingView','builderView','customerView','publicBookingView'].forEach(id=>$(id).classList.toggle('active',id===name));window.scrollTo({top:0,behavior:'smooth'})}
 function readEvent(){return{name:$('eventName').value.trim(),date:$('eventDate').value,time:$('eventTime').value,venue:$('eventVenue').value.trim(),city:$('eventCity').value.trim(),venueType:$('eventVenueType').value,organiser:$('eventOrganiser').value.trim(),description:$('eventDescription').value.trim()}}
 function writeEvent(e){if(!e)return;$('eventName').value=e.name||'';$('eventDate').value=e.date||'';$('eventTime').value=e.time||'';$('eventVenue').value=e.venue||'';$('eventCity').value=e.city||'';$('eventVenueType').value=e.venueType||'Circular stadium';$('eventOrganiser').value=e.organiser||'';$('eventDescription').value=e.description||''}
 function eventMeta(e){return e?`${e.date||'Date TBA'}${e.time?' · '+e.time:''} · ${e.venue||'Venue TBA'}${e.city?', '+e.city:''}`:'No event published yet'}
@@ -584,5 +606,121 @@ updatePublishSummary=function(){updatePublishSummaryV7();const l=flow.landing||d
 $('eventVenueType').addEventListener('change',renderSuggestedTiers);
 $('eventName').addEventListener('input',renderSuggestedTiers);
 renderSuggestedTiers();renderTierButtons();renderLandingPreview();renderLanding();updatePublishSummary();
+
+
+/* ===== v10 Phase 1 backend foundation: optional organiser account + server save ===== */
+const serverIdsKey='seatai_server_ids';
+function serverToken(){return localStorage.getItem('seatai_token')||''}
+function serverIds(){try{return JSON.parse(localStorage.getItem(serverIdsKey)||'{}')}catch(err){return{}}}
+function setServerIds(ids){localStorage.setItem(serverIdsKey,JSON.stringify(ids))}
+async function serverApi(path,options={}){const headers={'Content-Type':'application/json',...(options.headers||{})};
+ if(serverToken())headers.Authorization='Bearer '+serverToken();
+ const res=await fetch(path,{...options,headers});const data=await res.json().catch(()=>({}));
+ if(res.status===401&&serverToken()){localStorage.removeItem('seatai_token');$('serverAccountStatus').textContent='Session expired — please log in again.'}
+ if(!res.ok)throw new Error(typeof data.detail==='string'?data.detail:('Server error '+res.status));return data}
+function serverStatus(msg){$('serverSaveStatus').textContent=msg}
+async function refreshServerAccount(){if(!serverToken()){$('serverAccountStatus').textContent='Not logged in to the server.';return}
+ try{const data=await serverApi('/api/v1/auth/me');$('serverAccountStatus').textContent='Logged in as '+data.user.email}
+ catch(err){localStorage.removeItem('seatai_token');$('serverAccountStatus').textContent='Not logged in to the server.'}}
+async function serverAuth(mode){const email=$('serverEmail').value.trim(),password=$('serverPassword').value,name=$('serverName').value.trim();
+ if(!email||password.length<8)return toast('Enter email and a password of at least 8 characters');
+ try{const data=await serverApi('/api/v1/auth/'+mode,{method:'POST',body:JSON.stringify({email,password,name})});
+  localStorage.setItem('seatai_token',data.token);await refreshServerAccount();toast(mode==='register'?'Account created':'Logged in')}
+ catch(err){toast(err.message)}}
+$('serverRegisterBtn').onclick=()=>serverAuth('register');
+$('serverLoginBtn').onclick=()=>serverAuth('login');
+$('serverLogoutBtn').onclick=async()=>{try{await serverApi('/api/v1/auth/logout',{method:'POST',body:'{}'})}catch(err){}
+ localStorage.removeItem('seatai_token');refreshServerAccount();toast('Logged out')};
+function slugFromTitle(title){return (title||'event').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'event'}
+async function saveToServer(){if(!serverToken())throw new Error('Log in first (More options — Save to server)');
+ const e=readEvent();if(!e.name||!e.date||!e.venue)throw new Error('Complete Event Builder first');
+ if(!state.seats.length)throw new Error('Upload and check seating first');
+ const ids=serverIds();
+ if(!ids.venueId){const venue=await serverApi('/api/v1/venues',{method:'POST',body:JSON.stringify({name:e.venue,city:e.city})});ids.venueId=venue.id}
+ if(!ids.layoutId){const layout=await serverApi('/api/v1/layouts',{method:'POST',body:JSON.stringify({name:(state.layout?.heading||e.venue)+' layout',venue_id:ids.venueId,source_job_id:state.result?.job_id||null})});ids.layoutId=layout.id}
+ const geometry={...(state.layout||{}),seats:state.seats,design:{seatShape:state.seatShape,seatTheme:state.seatTheme},tiers,tickets:flow.tickets};
+ const version=await serverApi('/api/v1/layouts/'+ids.layoutId+'/versions',{method:'POST',body:JSON.stringify({geometry,coordinate_space:state.layout?.coordinate_space||{},source_job_id:state.result?.job_id||null})});
+ ids.layoutVersionId=version.id;
+ const eventPayload={title:e.name,description:e.description,starts_at:e.date+(e.time?'T'+e.time:''),registration_mode:'reserved',venue_id:ids.venueId,layout_version_id:ids.layoutVersionId};
+ let event;
+ if(ids.eventId){event=await serverApi('/api/v1/events/'+ids.eventId,{method:'PATCH',body:JSON.stringify(eventPayload)})}
+ else{try{event=await serverApi('/api/v1/events',{method:'POST',body:JSON.stringify({...eventPayload,slug:slugFromTitle(e.name)})})}
+  catch(err){if(!/slug/i.test(err.message))throw err;
+   event=await serverApi('/api/v1/events',{method:'POST',body:JSON.stringify({...eventPayload,slug:slugFromTitle(e.name)+'-'+Date.now().toString(36)})})}
+  ids.eventId=event.id}
+ ids.slug=event.slug;
+ await serverApi('/api/v1/events/'+ids.eventId+'/landing-page',{method:'PUT',body:JSON.stringify({config:readLanding()})});
+ const existingCats=(await serverApi('/api/v1/events/'+ids.eventId+'/ticket-categories')).ticket_categories;
+ for(const t of flow.tickets.filter(t=>t.status==='open')){
+  if(!existingCats.some(c=>c.name===t.name&&c.tier===t.tier)){
+   await serverApi('/api/v1/events/'+ids.eventId+'/ticket-categories',{method:'POST',body:JSON.stringify({name:t.name,audience:t.audience||'',tier:t.tier,price:tiers[t.tier]?.price||0,quantity_limit:t.limit||0,status:'open'})})}}
+ const inv=await serverApi('/api/v1/events/'+ids.eventId+'/inventory/generate',{method:'POST',body:'{}'});
+ setServerIds(ids);serverStatus('Saved to server · '+inv.available_seats+' seats available · layout version '+version.version+' · event slug: '+event.slug);
+ return ids}
+$('saveToServerBtn').onclick=async()=>{try{serverStatus('Saving…');await saveToServer();toast('Saved to server')}catch(err){serverStatus(err.message);toast(err.message)}};
+$('publishToServerBtn').onclick=async()=>{try{serverStatus('Saving and publishing…');const ids=await saveToServer();
+ const published=await serverApi('/api/v1/events/'+ids.eventId+'/landing-page/publish',{method:'POST',body:'{}'});
+ const url=location.origin+'/demo.html?event='+encodeURIComponent(published.slug);
+ $('serverSaveStatus').innerHTML='Published on server · slug: '+esc(published.slug)+'<br>Public event link: <a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(url)+'</a>';
+ toast('Published on server')}catch(err){serverStatus(err.message);toast(err.message)}};
+refreshServerAccount();
+
+
+/* ===== v10 public booking: landing -> category -> approved layout -> confirm ===== */
+const publicBooking={slug:new URLSearchParams(location.search).get('event'),category:null,seats:[],selected:new Set(),coordinate:null};
+async function loadPublicBooking(){
+ if(!publicBooking.slug)return;
+ try{
+  const [event,cats,map]=await Promise.all([
+   serverApi('/api/v1/public/events/'+encodeURIComponent(publicBooking.slug)),
+   serverApi('/api/v1/public/events/'+encodeURIComponent(publicBooking.slug)+'/ticket-categories'),
+   serverApi('/api/v1/public/events/'+encodeURIComponent(publicBooking.slug)+'/seat-map')]);
+  publicBooking.seats=map.seats;publicBooking.coordinate=map.coordinate_space;
+  $('publicEventTitle').textContent=event.landing_page?.title||event.title;
+  $('publicEventMeta').textContent=[event.starts_at,event.venue?.name,event.venue?.city].filter(Boolean).join(' · ');
+  $('publicCategories').innerHTML=cats.ticket_categories.map(c=>
+   `<button class="ticket-card" data-public-cat="${c.id}"><h3>${esc(c.name)}</h3><p>${esc(c.audience||c.tier)}</p><strong>${money(c.price)}</strong><p>${c.available_seats} seat(s) available</p></button>`).join('')
+   ||'<p>No open ticket categories.</p>';
+  publicBooking.categories=cats.ticket_categories;
+  document.querySelectorAll('[data-public-cat]').forEach(b=>b.onclick=()=>{
+   publicBooking.category=publicBooking.categories.find(c=>c.id===b.dataset.publicCat);
+   publicBooking.selected.clear();
+   document.querySelectorAll('[data-public-cat]').forEach(x=>x.classList.toggle('active',x===b));
+   renderPublicSeats()});
+  renderPublicSeats();showView('publicBookingView');
+ }catch(err){toast(err.message)}}
+function renderPublicSeats(){
+ const svg=$('publicSeatMap'),w=publicBooking.coordinate?.width||1000,h=publicBooking.coordinate?.height||700;
+ svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ svg.innerHTML=publicBooking.seats.map(seat=>{
+  const selected=publicBooking.selected.has(seat.seat_key);
+  const wrongTier=publicBooking.category?.tier&&seat.tier!==publicBooking.category.tier;
+  const fill=selected?'#34d399':seat.status==='booked'?'#64748b':wrongTier?'#cbd5e1':themeColor(seat.tier);
+  const points=(seat.polygon?.length>=3?seat.polygon:[[seat.bbox.x,seat.bbox.y],[seat.bbox.x+seat.bbox.width,seat.bbox.y],[seat.bbox.x+seat.bbox.width,seat.bbox.y+seat.bbox.height],[seat.bbox.x,seat.bbox.y+seat.bbox.height]]).map(p=>p.join(',')).join(' ');
+  return `<polygon class="customer-seat ${seat.status==='booked'?'booked':''} ${selected?'chosen':''}" data-public-seat="${esc(seat.seat_key)}" points="${points}" fill="${fill}"><title>${esc(seat.section_name||'')} ${esc(seat.display_code||seat.seat_key)} · ${esc(seat.tier||'')} · ${seat.status}</title></polygon>`}).join('');
+ svg.querySelectorAll('[data-public-seat]').forEach(el=>el.onclick=()=>{
+  const seat=publicBooking.seats.find(x=>x.seat_key===el.dataset.publicSeat);
+  if(!publicBooking.category)return toast('Choose your ticket first');
+  if(seat.status!=='available')return toast('That seat is already booked');
+  if(publicBooking.category.tier&&seat.tier!==publicBooking.category.tier)return toast('That seat is not in your ticket category');
+  publicBooking.selected.has(seat.seat_key)?publicBooking.selected.delete(seat.seat_key):publicBooking.selected.add(seat.seat_key);
+  renderPublicSeats()});
+ const total=publicBooking.category?publicBooking.selected.size*publicBooking.category.price:0;
+ $('publicSeatSummary').textContent=publicBooking.selected.size?
+  `${publicBooking.selected.size} seat(s) selected · Total ${money(total)}`:'Select a ticket, then tap available seats.'}
+$('publicConfirmBtn').onclick=async()=>{
+ if(!publicBooking.category)return toast('Choose your ticket first');
+ if(!publicBooking.selected.size)return toast('Select at least one seat');
+ const name=$('publicName').value.trim(),phone=$('publicPhone').value.trim(),email=$('publicEmail').value.trim();
+ if(name.length<2||phone.replace(/\D/g,'').length<7||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+  return toast('Enter your name, phone and email');
+ try{const result=await serverApi('/api/v1/public/events/'+encodeURIComponent(publicBooking.slug)+'/registrations',
+  {method:'POST',body:JSON.stringify({ticket_category_id:publicBooking.category.id,
+   seat_keys:[...publicBooking.selected],customer_name:name,customer_phone:phone,customer_email:email})});
+  $('publicConfirmation').innerHTML=`<div class="success"><strong>Registration confirmed · ${esc(result.reference)}</strong><br>${esc(result.ticket_category.name)} · Seats: ${result.seats.map(s=>esc(s.seat_key)).join(', ')}<br>Total: ${money(result.total_amount)}</div>`;
+  publicBooking.selected.clear();await loadPublicBookingKeepConfirmation();
+ }catch(err){toast(err.message);loadPublicBooking()}};
+async function loadPublicBookingKeepConfirmation(){const html=$('publicConfirmation').innerHTML;await loadPublicBooking();$('publicConfirmation').innerHTML=html}
+loadPublicBooking();
 
 </script></body></html>

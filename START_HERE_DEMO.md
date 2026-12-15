@@ -1,6 +1,6 @@
-# SeatAI Demo v9 — Simple UI
+# SeatAI Demo v10 — Backend Foundation + Simple UI
 
-Extract into a NEW isolated folder, for example `D:\SeatAI_Demo_v9`. Do not extract over your Antigravity project or other projects.
+Extract into a NEW isolated folder, for example `D:\SeatAI_Demo_v10`. Do not extract over your Antigravity project or other projects.
 
 ## Run on Windows
 Double-click `RUN_DEMO_WINDOWS.bat`, keep the terminal open, then open:
@@ -41,3 +41,17 @@ Circular/elliptical/oval stadium bowls are read as seating rings with radial-ais
 - Customer page: one header, event hero, Register Now, then Ticket → Seat → Details. No finder/categories/basket clutter once published.
 - Builder: one stage at a time with plain labels (Event → Upload → Check seats → Design seats → Tickets → Event page → Publish), one clear Continue button, Back as a secondary link.
 - Secondary controls (export, PDF page/DPI, rotate/flip, theme, custom tier, font/colour, ticket limit/status) are collapsed under **More options**. KPI cards are hidden; counts show in the Check seats summary.
+
+
+## v10 backend foundation (optional)
+
+The demo still works without an account. To save on the server, go to
+**7. Publish → More options — Save to server**, create an organiser account
+or log in, then **Save to server** (venue, confirmed layout version, event
+and event-page draft are stored in `.seatai-demo-data/seatai.db`) or
+**Publish on server** to get a public event slug/link
+(`http://127.0.0.1:18080/demo.html?event=<slug>`). Customers choose a
+ticket category, select available seats on the approved layout, enter
+name/phone/email and confirm; the same seat cannot be booked twice.
+Sessions, holds, QR tickets and payment are not part of this phase.
+Details: `docs/BACKEND_FOUNDATION.md`.

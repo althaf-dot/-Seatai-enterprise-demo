@@ -185,3 +185,18 @@ def test_v9_simple_ui_declutter():
     assert "Simple steps" in HTML
     assert "Accuracy control" not in HTML
     assert "Supported venues" not in HTML
+
+
+def test_v10_optional_server_save_collapsed():
+    for marker in ["More options — Save to server (optional organiser account)",
+                   'id="saveToServerBtn"', 'id="publishToServerBtn"',
+                   "/api/v1/auth/", "/api/v1/layouts/", "/landing-page/publish",
+                   "The demo still works without an account"]:
+        assert marker in HTML
+
+
+def test_v10_public_booking_journey_markers():
+    for marker in ['id="publicBookingView"', "1. Choose your ticket", "2. Choose your seat",
+                   "3. Your details", "/seat-map", "/registrations",
+                   "Registration confirmed", "inventory/generate", "ticket-categories"]:
+        assert marker in HTML
