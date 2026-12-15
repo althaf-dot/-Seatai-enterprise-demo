@@ -150,6 +150,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 .orientation-note{text-align:center;color:#7c8da1;font-size:12px;padding:0 18px 8px}
 .seat-map-shell .customer-map{border:0;border-radius:0;max-height:560px;min-height:300px}
 .section-panel{fill:#f1f6fb;stroke:#d3e2ef}
+.section-label{text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.seat-serial{fill:#fff;font-weight:900;text-anchor:middle;dominant-baseline:middle;pointer-events:none;paint-order:stroke;stroke:rgba(4,16,31,.55);stroke-width:2px}
+.seat-serial.below{fill:#31597c;stroke:#fff}
+.centre-stage{fill:#e8eef4;stroke:#b6c6d6;stroke-width:2;pointer-events:none}
+.centre-label{fill:#5b7186;font-weight:900;letter-spacing:.14em;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
 .row-guide{stroke:#dbe7f2}
 .customer-seat{stroke-width:1.1}
 .booking-bar{position:sticky;bottom:0;z-index:6;box-shadow:0 -12px 28px rgba(5,13,29,.35)}
@@ -415,7 +420,9 @@ function seatShapeElement(s,cls,fill,title,useOriginal=false){const shape=useOri
  if(shape==='round'){const r=Math.max(2,Math.min(s.bbox.width,s.bbox.height)/2);return `<circle class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" cx="${s.centre[0]}" cy="${s.centre[1]}" r="${r}" fill="${fill}"><title>${title}</title></circle>`}
  if(shape==='square'){const r=Math.min(s.bbox.width,s.bbox.height)/2;return `<rect class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" x="${s.centre[0]-r}" y="${s.centre[1]-r}" width="${r*2}" height="${r*2}" rx="${r*.18}" fill="${fill}"><title>${title}</title></rect>`}
  if(shape==='diamond'||shape==='hexagon'){const r=Math.min(s.bbox.width,s.bbox.height)/2,cx=s.centre[0],cy=s.centre[1];const pts=shape==='diamond'?`${cx},${cy-r} ${cx+r},${cy} ${cx},${cy+r} ${cx-r},${cy}`:Array.from({length:6},(_,i)=>{const a=Math.PI/3*i-Math.PI/2;return `${cx+r*Math.cos(a)},${cy+r*Math.sin(a)}`}).join(' ');return `<polygon class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" points="${pts}" fill="${fill}"><title>${title}</title></polygon>`}
- if(shape==='chair'||shape==='traditional')return `<path class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" d="${traditionalPath(s)}" fill="${fill}"><title>${title}</title></path>`;
+ if(shape==='chair'||shape==='traditional'){const c=seatCentre(s);const rot=s.facing_angle!=null?s.facing_angle-90:0;
+  const path=`<path class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" d="${traditionalPath(s)}" fill="${fill}"><title>${title}</title></path>`;
+  return rot?`<g transform="rotate(${rot.toFixed(1)} ${c[0]} ${c[1]})">${path}</g>`:path}
  return `<polygon class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" points="${seatPoints(s)}" fill="${fill}"><title>${title}</title></polygon>`}
 /* Auto-fit helpers: fill the map with the recognised seats, not the whole plan page */
 function seatCentre(s){return s.centre||[s.bbox.x+s.bbox.width/2,s.bbox.y+s.bbox.height/2]}
@@ -426,18 +433,74 @@ function seatBounds(seats){let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-
  return isFinite(minX)?{minX,minY,maxX,maxY,width:Math.max(1,maxX-minX),height:Math.max(1,maxY-minY)}:null}
 function medianSeatSize(seats){const sizes=seats.map(s=>Math.min(s.bbox.width,s.bbox.height)).filter(v=>v>0).sort((a,b)=>a-b);return sizes.length?sizes[Math.floor(sizes.length/2)]:20}
 function fittedSeatViewBox(svg,seats){const b=seatBounds(seats);if(!b)return null;
- const pad=Math.max(medianSeatSize(seats)*0.95,Math.max(b.width,b.height)*0.025);
+ const pad=Math.max(medianSeatSize(seats)*1.75,Math.max(b.width,b.height)*0.035);
  const x=b.minX-pad,y=b.minY-pad,w=b.width+pad*2,h=b.height+pad*2;
  svg.setAttribute('viewBox',`${x} ${y} ${w} ${h}`);svg.setAttribute('preserveAspectRatio','xMidYMid meet');
  svg.style.aspectRatio=`${w} / ${h}`;return{...b,pad,viewWidth:w,viewHeight:h}}
+function isRingSeats(seats){return seats.some(s=>s.ring_index!=null)}
+function annotateFacing(seats){const ring=isRingSeats(seats),b=seatBounds(seats);if(!b)return seats;
+ const cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2;
+ seats.forEach(s=>{const c=seatCentre(s);
+  /* Chair front faces the centre/track on rings, the screen/stage (up) on rows. */
+  s.facing_angle=ring?Math.atan2(cy-c[1],cx-c[0])*180/Math.PI:-90});
+ return seats}
+function seatSerialLabel(s,large=false,below=false){const code=s.serial_code||s.display_code;if(!code)return'';
+ const c=seatCentre(s),w=s.bbox.width,h=s.bbox.height;
+ const fs=large?Math.max(9,Math.min(w,h)*0.36):Math.max(7,Math.min(w,h)*0.28);
+ const y=below?c[1]+h*0.82:c[1];
+ return `<text class="seat-serial${below?' below':''}" x="${c[0]}" y="${y}" font-size="${fs.toFixed(1)}" textLength="${Math.min(w*0.96,String(code).length*fs*0.64).toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(code)}</text>`}
+function centreStageLabel(){const l=state.layout||{};
+ const hay=`${l.heading||''} ${l.venue_type||''} ${state.centreLabelHint||''}`.toLowerCase();
+ if(/race|track|circuit|grandstand|formula/.test(hay))return'RACE TRACK';
+ if(/theatre|theater|stage|screen|auditorium|cinema/.test(hay))return'STAGE';
+ if(/football|pitch|stadium/.test(hay))return'PITCH';
+ return'TRACK / STAGE'}
+function centreStage(seats){if(!isRingSeats(seats))return'';
+ const b=seatBounds(seats);if(!b)return'';
+ const unit=medianSeatSize(seats),cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2;
+ const rings=new Set(seats.map(s=>s.ring_index??s.row_index)).size;
+ const aspect=Math.min(2.2,Math.max(0.55,(b.width-unit)/Math.max(1,b.height-unit)));
+ const outerRx=Math.max(unit,b.width/2-unit*0.65);
+ const innerRx=Math.max(unit*1.2,outerRx-(rings-1)*unit*1.55);
+ const rx=Math.max(unit*1.3,innerRx-unit*1.0),ry=Math.max(unit*0.95,rx/aspect);
+ const label=centreStageLabel(),fs=Math.max(10,Math.min(unit*0.85,rx*0.34));
+ return `<ellipse class="centre-stage" cx="${cx}" cy="${cy}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}"/><text class="centre-label" x="${cx}" y="${cy}" font-size="${fs.toFixed(1)}">${esc(label)}</text>`}
 function sectionPanels(seats){const groups=new Map();
  seats.forEach(s=>{const key=s.section_id||s.section_name||'Section';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s)});
  if(!groups.size)return'';
  const unit=medianSeatSize(seats),pad=unit*1.05,labelSize=Math.max(unit*0.72,10);
- return [...groups.values()].map(group=>{const b=seatBounds(group);if(!b)return'';
-  const name=group[0].section_name||group[0].section_id||'Section';
-  return `<rect class="section-panel" x="${b.minX-pad}" y="${b.minY-pad-labelSize*0.9}" width="${b.width+pad*2}" height="${b.height+pad*2+labelSize*0.9}" rx="${unit*0.7}"/><text class="section-label" x="${b.minX-pad+unit*0.35}" y="${b.minY-pad+labelSize*0.15}" font-size="${labelSize}">${esc(name)}</text>`}).join('')}
-function rowGuides(seats){const rows=new Map();
+ const b=seatBounds(seats),cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2;
+ const entries=[...groups.values()].map(group=>({group,b:seatBounds(group),
+   name:String(group[0].section_name||group[0].section_id||'Section')}));
+ const cardinal=entries.some(e=>/^(north|south|east|west)$/i.test(e.name.trim()));
+ const overlaps=entries.some((e,i)=>entries.some((o,j)=>j>i&&
+   e.b.minX-pad<o.b.maxX+pad&&o.b.minX-pad<e.b.maxX+pad&&
+   e.b.minY-pad<o.b.maxY+pad&&o.b.minY-pad<e.b.maxY+pad));
+ if(isRingSeats(seats)||cardinal||overlaps){
+  /* Ring/quadrant sections share the same bowl, so filled panels would
+     overlap each other and the seats. Labels only, placed outside. */
+  return entries.map(({group,name})=>{
+   const key=name.trim().toUpperCase();let x=cx,y=cy;
+   if(key==='NORTH'){x=cx;y=b.minY-unit*0.95}
+   else if(key==='SOUTH'){x=cx;y=b.maxY+unit*1.05}
+   else if(key==='EAST'){x=b.maxX+unit*1.05;y=cy}
+   else if(key==='WEST'){x=b.minX-unit*1.05;y=cy}
+   else{const pts=group.map(seatCentre);
+    const gx=pts.reduce((a,p)=>a+p[0],0)/pts.length,gy=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+    const dx=gx-cx,dy=gy-cy,len=Math.hypot(dx,dy)||1;
+    x=gx+dx/len*unit*1.35;y=gy+dy/len*unit*1.35}
+   return `<text class="section-label" x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${labelSize}">${esc(name)}</text>`}).join('')}
+ return entries.map(({b:gb,name})=>
+  `<rect class="section-panel" x="${gb.minX-pad}" y="${gb.minY-pad-labelSize*0.9}" width="${gb.width+pad*2}" height="${gb.height+pad*2+labelSize*0.9}" rx="${unit*0.7}"/><text class="section-label" style="text-anchor:start" x="${gb.minX-pad+unit*0.35}" y="${gb.minY-pad+labelSize*0.15}" font-size="${labelSize}">${esc(name)}</text>`).join('')}
+function rowGuides(seats){
+ if(isRingSeats(seats)){const b=seatBounds(seats);if(!b)return'';
+  const cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2,rings=new Map();
+  seats.forEach(s=>{const k=s.ring_index??s.row_index;if(!rings.has(k))rings.set(k,[]);rings.get(k).push(s)});
+  return [...rings.values()].map(group=>{const pts=group.map(seatCentre);
+   const rx=Math.sqrt(2*pts.reduce((a,p)=>a+(p[0]-cx)**2,0)/pts.length);
+   const ry=Math.sqrt(2*pts.reduce((a,p)=>a+(p[1]-cy)**2,0)/pts.length);
+   return `<ellipse class="row-guide ring-guide" cx="${cx}" cy="${cy}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}"/>`}).join('')}
+ const rows=new Map();
  seats.forEach(s=>{const key=`${s.section_id||s.section_name||''}|${s.row_index??''}`;if(!rows.has(key))rows.set(key,[]);rows.get(key).push(s)});
  return [...rows.values()].filter(r=>r.length>1).map(r=>{const pts=r.map(seatCentre).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   return `<polyline class="row-guide" points="${pts.map(pt=>pt.join(',')).join(' ')}"/>`}).join('')}
@@ -472,12 +535,16 @@ function cleanLayoutSeats(seats,ringLayout){
   if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s)});
  const out=[];
  if(ringLayout){
+  /* Preserve the recognised oval aspect ratio on every ring: growing rx and
+     ry by the same absolute step would turn an oval into a squarish bowl. */
+  const aspect=Math.min(2.2,Math.max(0.55,(b.width-unit)/Math.max(1,b.height-unit)));
   let prevRx=0,prevRy=0;
   [...groups.entries()].sort((a,b2)=>a[0]-b2[0]).forEach(([ring,group])=>{
    const pts=group.map(seatCentre);
    let rx=Math.sqrt(2*pts.reduce((a,p)=>a+(p[0]-cx)**2,0)/pts.length);
    let ry=Math.sqrt(2*pts.reduce((a,p)=>a+(p[1]-cy)**2,0)/pts.length);
-   rx=Math.max(rx,prevRx+unit*1.55,unit*1.2);ry=Math.max(ry,prevRy+unit*1.55,unit*1.2);
+   rx=Math.max(rx,prevRx+unit*1.55,unit*1.2);ry=rx/aspect;
+   if(ry<prevRy+unit*1.05){ry=prevRy+unit*1.05;rx=ry*aspect}
    prevRx=rx;prevRy=ry;
    const sorted=[...group].sort((s1,s2)=>{
      const a1=Math.atan2(seatCentre(s1)[1]-cy,seatCentre(s1)[0]-cx);
@@ -517,7 +584,7 @@ function selectedMark(s){const c=seatCentre(s),r=Math.min(s.bbox.width,s.bbox.he
  return `<path class="seat-mark selected-check" stroke-width="${w}" d="M ${c[0]-r} ${c[1]} L ${c[0]-r*0.25} ${c[1]+r*0.75} L ${c[0]+r} ${c[1]-r*0.8}"/>`}
 function seatMapLegend(tierHtml=''){return `<span><i class="legend-swatch" style="background:#38bdf8"></i>Available</span><span><i class="legend-swatch" style="background:#22c55e;color:#fff">✓</i>Selected</span><span><i class="legend-swatch" style="background:#94a3b8">✕</i>Booked / Taken</span>`+tierHtml}
 function renderTierButtons(){$('tierButtons').innerHTML=Object.entries(tiers).map(([name,t])=>`<button class="tier-btn ${state.activeTier===name?'active':''}" data-tier="${name}"><span style="color:${themeColor(name)}">●</span> ${name}<small>${money(t.price)}</small></button>`).join('');document.querySelectorAll('.tier-btn').forEach(b=>b.onclick=()=>{state.activeTier=b.dataset.tier;$('tierName').value=b.dataset.tier;$('tierPrice').value=tiers[b.dataset.tier].price;renderTierButtons();if(typeof updateQuickAssignPreview==='function')updateQuickAssignPreview();updateStats()})}
-let fitK=1;function fitView(){if(!state.layout)return;const b=seatBounds(displaySeats());const w=b?b.width:state.layout.coordinate_space.width,h=b?b.height:state.layout.coordinate_space.height;const pad=b?Math.max(medianSeatSize(state.seats)*1.6,Math.max(w,h)*0.045):0;fitK=Math.min(1060/(w+pad*2),660/(h+pad*2));const cx=b?(b.minX+b.maxX)/2:w/2,cy=b?(b.minY+b.maxY)/2:h/2;state.view={x:550-cx*fitK,y:350-cy*fitK,k:fitK};const z=$('zoomSlider');if(z)z.value=100}
+let fitK=1;function fitView(){if(!state.layout)return;const b=seatBounds(displaySeats());const w=b?b.width:state.layout.coordinate_space.width,h=b?b.height:state.layout.coordinate_space.height;const pad=b?Math.max(medianSeatSize(state.seats)*2.3,Math.max(w,h)*0.055):0;fitK=Math.min(1060/(w+pad*2),660/(h+pad*2));const cx=b?(b.minX+b.maxX)/2:w/2,cy=b?(b.minY+b.maxY)/2:h/2;state.view={x:550-cx*fitK,y:350-cy*fitK,k:fitK};const z=$('zoomSlider');if(z)z.value=100}
 function setZoomPercent(pct){if(!state.layout)return;const p=Math.min(300,Math.max(25,pct));const cx=550,cy=350;const nk=fitK*p/100;state.view.x=cx-(cx-state.view.x)*(nk/state.view.k);state.view.y=cy-(cy-state.view.y)*(nk/state.view.k);state.view.k=nk;const z=$('zoomSlider');if(z)z.value=p;render()}
 function plausibleHeading(h,layout){h=(h||'').trim();if(!h||h.length<4)return false;const conf=layout?.heading_confidence;if(layout?.heading_status==='ocr_tesseract'&&conf!=null&&conf<0.55)return false;const words=h.split(/\s+/).filter(Boolean);const letters=h.replace(/[^A-Za-z]/g,'');if(letters.length<6)return false;const avg=words.reduce((a,w)=>a+w.replace(/[^A-Za-z]/g,'').length,0)/Math.max(1,words.length);if(words.length>=2&&avg<3.2)return false;const vowels=(letters.match(/[aeiouAEIOU]/g)||[]).length;if(letters.length>=6&&vowels/letters.length<0.18)return false;return true}
 function displayHeading(){const name=$('eventName')?.value.trim();if(name)return name;const h=state.layout?.heading;return plausibleHeading(h,state.layout)?h.trim():'New Event'}
@@ -526,14 +593,15 @@ function updateBuilderHeading(){$('venueTitle').textContent=displayHeading();con
 function render(){const vp=$('mapViewport');vp.setAttribute('transform',`translate(${state.view.x} ${state.view.y}) scale(${state.view.k})`);if(!state.layout){vp.innerHTML='';return}
  const w=state.layout.coordinate_space.width,h=state.layout.coordinate_space.height;let html=`<rect x="0" y="0" width="${w}" height="${h}" fill="${state.showSource?'#f8fafc':(seatThemes[state.seatTheme]?.cleanBg||'#f8fafc')}"/>`;
  if(state.showSource&&state.sourceImage)html+=`<image href="${state.sourceImage}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
- const disp=displaySeats();
- if(!state.showSource)html+=sectionPanels(disp)+rowGuides(disp);
+ const disp=annotateFacing(displaySeats());
+ if(!state.showSource)html+=sectionPanels(disp)+rowGuides(disp)+centreStage(disp);
  html+=disp.map(s=>{const dim=state.reviewOnly&&s.review_status!=='needs_review';
  const cls=`seat ${state.selected.has(s.seat_id)?'selected':''} ${s.review_status==='needs_review'?'review':''} ${dim?'dim':''}`;
  const title=`${s.serial_code?s.serial_code+' · ':''}${s.section_name} · ${s.display_code} · Row ${s.row_index}, position ${s.position_in_row} · ${s.tier} ${money(s.price)} · score ${Math.round(s.recognition_score*100)}%`;
  const shape=state.showSource?seatShapeElement(s,cls,seatColor(s),title,true):enlargedSeat(s,cls,seatColor(s),title,1.3);
  const mark=!state.showSource&&['occupied','booked','reserved'].includes(s.status)?bookedMark(s):'';
- return `<g>${shape}${mark}${state.showLabels?`<text class="seat-label" x="${s.centre[0]}" y="${s.centre[1]}">${s.serial_code||s.display_code}</text>`:''}</g>`}).join('');
+ const serial=state.showSource?(state.showLabels?seatSerialLabel(s,true):''):seatSerialLabel(s,state.showLabels,!!mark);
+ return `<g>${shape}${mark}${serial}</g>`}).join('');
  vp.innerHTML=html;vp.querySelectorAll('.seat').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();selectSeat(el.dataset.id,e.shiftKey)}));updateStats()}
 function selectSeat(id,multi){if(!multi)state.selected.clear();state.selected.has(id)?state.selected.delete(id):state.selected.add(id);syncEditor();render()}
 function selectedSeats(){return state.seats.filter(s=>state.selected.has(s.seat_id))}
@@ -833,16 +901,16 @@ renderLanding=function(){renderLandingV6();const e=flow.event;
  else{document.body.classList.remove('simple-landing');$('defaultHero').style.display=''}};
 /* Customer booking map: Available / Selected / Booked / Unavailable */
 renderCustomerMap=function(){const svg=$('customerMap');if(!state.layout){svg.innerHTML='';return}
- const disp=state.cleanLayout?cleanLayoutSeats(state.seats,isRingLayout()):state.seats;
+ const disp=annotateFacing(state.cleanLayout?cleanLayoutSeats(state.seats,isRingLayout()):state.seats);
  fittedSeatViewBox(svg,disp);const t=selectedTicket();
  $('customerMapHint').textContent=t?`Select ${$('customerQty').value} available ${t.tier} seat(s). Booked / Taken seats are grey with ✕ and cannot be selected.`:'Choose a ticket type first.';
  svg.style.background='linear-gradient(180deg,#fbfdff,#eef5fb)';
- svg.innerHTML=sectionPanels(disp)+rowGuides(disp)+disp.map(s=>{const chosen=flow.customerSeats.has(s.seat_id);const booked=['occupied','booked','reserved'].includes(s.status);
+ svg.innerHTML=sectionPanels(disp)+rowGuides(disp)+centreStage(disp)+disp.map(s=>{const chosen=flow.customerSeats.has(s.seat_id);const booked=['occupied','booked','reserved'].includes(s.status);
   const eligible=t&&s.tier===t.tier&&s.status==='available';
   const cls=chosen?'chosen':booked?'booked':eligible?'available':'unavailable';
   const fill=chosen?'#22c55e':booked?'#94a3b8':eligible?themeColor(s.tier):'#dbe5ef';
   const label=chosen?'Selected':booked?'Booked / Taken':eligible?'Available':'Unavailable';
-  return enlargedSeat(s,`customer-seat ${cls}`,fill,`${s.serial_code?s.serial_code+' · ':''}${s.section_name} · ${s.display_code} · ${s.tier} · ${money(s.price)} · ${label}`)+(booked?bookedMark(s):chosen?selectedMark(s):'')}).join('');
+  return enlargedSeat(s,`customer-seat ${cls}`,fill,`${s.serial_code?s.serial_code+' · ':''}${s.section_name} · ${s.display_code} · ${s.tier} · ${money(s.price)} · ${label}`)+(booked?bookedMark(s):chosen?selectedMark(s):'')+seatSerialLabel(s,false,booked||chosen)}).join('');
  svg.querySelectorAll('[data-seat]').forEach(el=>el.onclick=()=>{const seat=state.seats.find(s=>s.seat_id===el.dataset.seat),ticket=selectedTicket();
   if(['occupied','booked','reserved'].includes(seat.status))return toast('That seat is Booked / Taken');
   if(!ticket||seat.tier!==ticket.tier||seat.status!=='available')return toast('That seat is unavailable for this ticket type');
@@ -1002,7 +1070,7 @@ async function loadPublicBooking(){
    serverApi('/api/v1/public/events/'+encodeURIComponent(publicBooking.slug)),
    serverApi('/api/v1/public/events/'+encodeURIComponent(publicBooking.slug)+'/ticket-categories'),
    serverApi('/api/v1/public/events/'+encodeURIComponent(publicBooking.slug)+'/seat-map')]);
-  publicBooking.seats=map.seats;publicBooking.coordinate=map.coordinate_space;
+  publicBooking.seats=map.seats;publicBooking.coordinate=map.coordinate_space;state.centreLabelHint=event.title||'';
   $('publicEventTitle').textContent=event.landing_page?.title||event.title;
   $('publicEventMeta').textContent=[event.starts_at,event.venue?.name,event.venue?.city].filter(Boolean).join(' · ');
   $('publicCategories').innerHTML=cats.ticket_categories.map(c=>
@@ -1019,9 +1087,10 @@ async function loadPublicBooking(){
 function renderPublicSeats(){
  const svg=$('publicSeatMap');
  const rawSeats=publicBooking.seats.map(seat=>({...seat,seat_id:seat.seat_key,centre:seatCentre(seat)}));
- const seats=state.cleanLayout?cleanLayoutSeats(rawSeats,rawSeats.some(s=>s.ring_index!=null)):rawSeats;
+ ensureSeatSerials(rawSeats);
+ const seats=annotateFacing(state.cleanLayout?cleanLayoutSeats(rawSeats,rawSeats.some(s=>s.ring_index!=null)):rawSeats);
  fittedSeatViewBox(svg,seats);
- svg.innerHTML=sectionPanels(seats)+rowGuides(seats)+seats.map(seat=>{
+ svg.innerHTML=sectionPanels(seats)+rowGuides(seats)+centreStage(seats)+seats.map(seat=>{
   const selected=publicBooking.selected.has(seat.seat_key);
   const booked=['booked','occupied','reserved'].includes(seat.status);
   const wrongTier=publicBooking.category?.tier&&seat.tier!==publicBooking.category.tier;
@@ -1030,7 +1099,7 @@ function renderPublicSeats(){
   const fill=selected?'#22c55e':booked?'#94a3b8':(wrongTier||unavailable)?'#dbe5ef':themeColor(seat.tier);
   const label=selected?'Selected':booked?'Booked / Taken':(wrongTier||unavailable)?'Unavailable':'Available';
   const title=esc(`${seat.serial_code?seat.serial_code+' · ':''}${seat.section_name||''} · ${seat.display_code||seat.seat_key} · ${seat.tier||''} · ${label}`);
-  return enlargedSeat(seat,`customer-seat ${cls}`,fill,title).replace('data-seat=',`data-public-seat="${esc(seat.seat_key)}" data-seat=`)+(booked?bookedMark(seat):selected?selectedMark(seat):'')}).join('');
+  return enlargedSeat(seat,`customer-seat ${cls}`,fill,title).replace('data-seat=',`data-public-seat="${esc(seat.seat_key)}" data-seat=`)+(booked?bookedMark(seat):selected?selectedMark(seat):'')+seatSerialLabel(seat,false,booked||selected)}).join('');
  svg.querySelectorAll('[data-public-seat]').forEach(el=>el.onclick=()=>{
   const seat=publicBooking.seats.find(x=>x.seat_key===el.dataset.publicSeat);
   if(!publicBooking.category)return toast('Choose your ticket first');

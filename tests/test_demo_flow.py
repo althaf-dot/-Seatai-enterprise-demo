@@ -265,7 +265,7 @@ def test_racing_theme_clustered_map_orientation_and_sticky_summary():
                    "Orientation guide only — seats are shown from the approved recognised layout.",
                    ".booking-bar{position:sticky;bottom:0",
                    'id="publicLegend"', "publicLegend", 'class="tier-price"',
-                   "medianSeatSize(seats)*0.95",
+                   "medianSeatSize(seats)*1.75",
                    "function enlargedSeat(s,cls,fill,title,scale=1.22)",
                    ".customer-seat.chosen{fill:#22c55e!important",
                    ".customer-seat.booked{fill:#94a3b8!important",
@@ -386,3 +386,24 @@ def test_visible_seat_shape_selector_and_serials():
         assert f'data-seat-shape="{shape}"' in HTML[visible:visible + 2000]
     assert "function ensureSeatSerials" in HTML
     assert "serial_number" in HTML and "serial_code" in HTML
+
+
+def test_output_matches_input_oval_no_overlap_centre_serials():
+    # Ring/quadrant sections: labels only outside, no overlapping filled panels
+    for marker in ["function isRingSeats(seats)", "function annotateFacing(seats)",
+                   "function seatSerialLabel(s,large=false,below=false)",
+                   "function centreStage(seats)", "function centreStageLabel()",
+                   "centreStage(disp)", "centreStage(seats)",
+                   "seatSerialLabel(s,state.showLabels,!!mark)",
+                   "seatSerialLabel(s,false,booked||chosen)",
+                   "seatSerialLabel(seat,false,booked||selected)",
+                   "facing_angle", "s.facing_angle-90",
+                   "const aspect=Math.min(2.2,Math.max(0.55,(b.width-unit)",
+                   "ry=rx/aspect",
+                   "'RACE TRACK'", "'TRACK / STAGE'",
+                   'class="centre-stage"', 'class="centre-label"',
+                   'class="seat-serial', "ring-guide"]:
+        assert marker in HTML, marker
+    # Cardinal labels are placed outside the seat bounds, not as panels
+    assert "key==='NORTH'" in HTML and "b.minY-unit*0.95" in HTML
+    assert "key==='EAST'" in HTML and "b.maxX+unit*1.05" in HTML
