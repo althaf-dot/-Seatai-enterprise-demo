@@ -412,8 +412,12 @@ function seatShapeElement(s,cls,fill,title,useOriginal=false){const shape=useOri
  if(shape==='round'){const r=Math.max(2,Math.min(s.bbox.width,s.bbox.height)/2);return `<circle class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" cx="${s.centre[0]}" cy="${s.centre[1]}" r="${r}" fill="${fill}"><title>${title}</title></circle>`}
  if(shape==='square'){const r=Math.min(s.bbox.width,s.bbox.height)/2;return `<rect class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" x="${s.centre[0]-r}" y="${s.centre[1]-r}" width="${r*2}" height="${r*2}" rx="${r*.18}" fill="${fill}"><title>${title}</title></rect>`}
  if(shape==='diamond'||shape==='hexagon'){const r=Math.min(s.bbox.width,s.bbox.height)/2,cx=s.centre[0],cy=s.centre[1];const pts=shape==='diamond'?`${cx},${cy-r} ${cx+r},${cy} ${cx},${cy+r} ${cx-r},${cy}`:Array.from({length:6},(_,i)=>{const a=Math.PI/3*i-Math.PI/2;return `${cx+r*Math.cos(a)},${cy+r*Math.sin(a)}`}).join(' ');return `<polygon class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" points="${pts}" fill="${fill}"><title>${title}</title></polygon>`}
- if(shape==='chair'||shape==='traditional'){const c=seatCentre(s);const a=(s.facing_angle!=null?s.facing_angle:-90)*Math.PI/180;
-  const path=`<path class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" d="${traditionalPath(s)}" fill="${fill}"><title>${title}</title></path>`;
+ if(shape==='chair'||shape==='traditional'){const c=seatCentre(s);const facing=(s.facing_angle!=null?s.facing_angle:-90);const a=facing*Math.PI/180;
+  /* Chair icon back is at top, front at bottom (facing +90/down by default).
+     Rotate the body so its front faces the centre/track/stage on every side;
+     the serial pill is rendered separately and stays upright. */
+  const rot=(facing-90).toFixed(1);
+  const path=`<g transform="rotate(${rot} ${c[0]} ${c[1]})"><path class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" d="${traditionalPath(s)}" fill="${fill}"><title>${title}</title></path></g>`;
   const r=Math.min(s.bbox.width,s.bbox.height)*0.62,px=c[0]+r*Math.cos(a),py=c[1]+r*Math.sin(a);
   const pointer=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${Math.max(1.6,Math.min(s.bbox.width,s.bbox.height)*0.09).toFixed(1)}" fill="#fff" opacity="0.9" pointer-events="none"/>`;
   return `<g>${path}${pointer}</g>`}

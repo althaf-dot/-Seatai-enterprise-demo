@@ -632,6 +632,18 @@ def _circular_geometry(seats: list[dict[str, Any]], width: int, height: int) -> 
     }
 
 
+def _cardinal_section_name(angle_degrees: float) -> str:
+    """Screen coordinates (y down): 0=East, 90=South, 180=West, 270=North."""
+    angle = float(angle_degrees) % 360
+    if angle < 45 or angle >= 315:
+        return "East"
+    if angle < 135:
+        return "South"
+    if angle < 225:
+        return "West"
+    return "North"
+
+
 def _assign_circular_rows_and_sections(seats: list[dict[str, Any]], geometry: dict[str, Any]) -> None:
     for row_index, band in enumerate(geometry["bands"], start=1):
         ordered = sorted(band["seats"], key=lambda s: s["_angle"])
@@ -646,6 +658,8 @@ def _assign_circular_rows_and_sections(seats: list[dict[str, Any]], geometry: di
             seat["ring_radius"] = round(seat["_pixel_radius"], 2)
             seat["normalised_ring_radius"] = round(seat["_radius"], 4)
             seat["angle_degrees"] = round(seat["_angle"], 2)
+            # Chair front faces the centre/track: opposite its radial angle.
+            seat["facing_angle"] = round((seat["_angle"] + 180) % 360, 2)
             seat["bowl_tier"] = band.get("bowl_tier", 1)
     # Sections from radial aisles.  Pooled angles hide aisles because inner
     # rings are angularly sparse; the outer rings show every aisle as a gap
@@ -670,9 +684,8 @@ def _assign_circular_rows_and_sections(seats: list[dict[str, Any]], geometry: di
             seat["section_name"] = f"Section {section_number}"
             seat["section_status"] = "inferred_radial_aisle_sector"
     else:
-        names = [(45, "East"), (135, "South"), (225, "West"), (315, "North"), (361, "East")]
         for seat in seats:
-            name = next(label for limit, label in names if seat["_angle"] < limit)
+            name = _cardinal_section_name(seat["_angle"])
             seat["section_id"] = f"section_{name.lower()}"
             seat["section_name"] = name
             seat["section_status"] = "inferred_angular_quadrant"

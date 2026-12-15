@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 import pytest
 
-from backend.app.recognition import build_recognised_layout
+from backend.app.recognition import _assign_serials, _cardinal_section_name, build_recognised_layout
 
 SAMPLES = Path(__file__).resolve().parents[1] / "demo-pack" / "sample-plans"
 
@@ -199,3 +199,22 @@ def test_serial_numbers_and_outside_seating_area_rejection():
     assert all(s["display_code"] == s["serial_code"] for s in layout["seats"])
     assert layout["seating_extent"]
     assert all(s["centre"][1] < 900 for s in layout["seats"])
+
+
+def test_cardinal_quadrants_and_serial_clockwise_from_north():
+    # Screen coordinates, y down: top=North, right=East, bottom=South, left=West.
+    assert _cardinal_section_name(270) == "North"
+    assert _cardinal_section_name(0) == "East"
+    assert _cardinal_section_name(90) == "South"
+    assert _cardinal_section_name(180) == "West"
+    assert _cardinal_section_name(315) == "East"
+    assert _cardinal_section_name(224) == "West"
+    assert _cardinal_section_name(226) == "North"
+    seats = [
+        {"ring_index": 1, "angle_degrees": a, "centre": [x, y], "label": None}
+        for a, x, y in [(180, 0, 50), (90, 50, 100), (270, 50, 0), (0, 100, 50)]
+    ]
+    ordered = _assign_serials(seats, circular=True)
+    # R1-1 at the top (North), then clockwise East, South, West.
+    assert [s["serial_code"] for s in ordered] == ["R1-1", "R1-2", "R1-3", "R1-4"]
+    assert [s["angle_degrees"] for s in ordered] == [270, 0, 90, 180]

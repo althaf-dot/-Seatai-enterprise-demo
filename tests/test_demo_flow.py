@@ -416,3 +416,13 @@ def test_serial_labels_upright_no_duplicate_shape_panel():
     assert 'More options — seat shape &amp; theme' not in html
     assert html.count('data-seat-shape="') == 7
     assert 'seatShapeGridVisible' in html
+
+
+def test_chair_faces_centre_on_every_side_labels_upright():
+    # Chair body rotates so its front faces centre/track/stage; serial pill
+    # is separate and stays upright. North seat facing=90 -> rot 0 (back up),
+    # south facing=-90 -> rot -180 (back down), east 180 -> rot 90, west 0 -> -90.
+    assert "const rot=(facing-90).toFixed(1)" in HTML
+    assert 'transform="rotate(${rot} ${c[0]} ${c[1]})"' in HTML
+    assert "Math.atan2(cy-c[1],cx-c[0])" in HTML
+    assert "seat-serial-wrap" in HTML
