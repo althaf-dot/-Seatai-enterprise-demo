@@ -65,11 +65,25 @@ textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--
 @media(max-width:900px){.landing-builder-grid{grid-template-columns:1fr}.el-hero h1{font-size:34px}}
 body.simple-landing .finder,body.simple-landing #eventCategories,body.simple-landing #upcomingEvents,body.simple-landing #defaultHero{display:none!important}
 .el-price-line{text-align:center;color:#475569;font-weight:800;padding:0 28px 8px}
+
+/* v9 simple UI: fewer visible controls, plain labels, larger targets */
+body{font-size:16px;line-height:1.5}.btn,.chip,.step{min-height:48px;padding:12px 18px}.btn.primary{font-size:16px}
+input,select,textarea{min-height:48px;font-size:16px}.panel{padding:22px}.card-head{padding:18px 22px}
+#seatingKpis{display:none!important}.app{grid-template-columns:220px 1fr}aside .side-card p,aside .side-card li{font-size:14px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.step{border-radius:999px}
+details.more-options{margin:14px 0;border:1px solid var(--line);border-radius:14px;padding:6px 14px;background:rgba(255,255,255,.02)}
+details.more-options>summary{cursor:pointer;font-weight:800;color:var(--muted);padding:10px 2px;min-height:44px}
+.back-link{background:none!important;border:0!important;color:var(--muted)!important;text-decoration:underline;min-height:48px}
+.stage-nav .btn.primary{margin-left:auto;min-width:220px}
+body.simple-landing .site-nav a,body.simple-landing .basket-pill,body.simple-landing #siteFooter{display:none!important}
+body.simple-landing .site-header{justify-content:space-between}
+.ticket-row{align-items:end}.legend{font-size:14px}
+@media(max-width:1120px){.app{grid-template-columns:1fr}aside{display:none}}
 </style></head>
 <body>
 <section id="landingView" class="view active landing">
  <header class="site-header"><div class="brand"><div class="logo">SA</div><div><h1>SeatAI Events</h1><p>Events · Tickets · Seating</p></div></div>
- <nav class="site-nav"><a href="#" onclick="return false">Home</a><a href="#upcomingEvents">Buy Tickets</a><a href="#eventCategories">Categories</a><a href="#siteFooter">Contact</a><span class="basket-pill">Basket <span id="basketCount">0</span></span><button class="btn" id="openBuilderBtn">Developer / Event Builder</button></nav></header>
+ <nav class="site-nav"><a href="#" onclick="return false">Home</a><a href="#upcomingEvents">Buy Tickets</a><a href="#eventCategories">Categories</a><a href="#siteFooter">Contact</a><span class="basket-pill">Basket <span id="basketCount">0</span></span><button class="btn" id="openBuilderBtn">Event Builder</button></nav></header>
  <section id="eventLanding"></section>
  <div class="hero" id="defaultHero"><div><div class="eyebrow">Featured event</div><h1 id="heroEventName">Discover the event.<br>Choose your ticket.<br>Pick your seat.</h1><p id="heroEventMeta">The organiser builds the event, analyses the real seating layout, sets seat tiers and prices, then creates ticket types for the right audience.</p><p><span class="date-badge" id="heroAvailability">Publish an event to open registration</span> <strong id="heroFromPrice"></strong></p></div>
  <div class="event-card" id="landingEventCard"></div></div>
@@ -94,129 +108,124 @@ body.simple-landing .finder,body.simple-landing #eventCategories,body.simple-lan
  <div class="nav" style="max-width:none"><div class="brand"><div class="logo">SA</div><div><h1>SeatAI Events</h1><p>Customer registration</p></div></div><button class="btn" id="customerBackBtn">← Event page</button></div>
  <div class="top" style="margin-top:28px"><div><h2 id="customerEventTitle">Register</h2><p id="customerEventMeta"></p></div></div>
  <section class="card panel"><h3>1. Choose your ticket</h3><p>Pick a ticket type. You will choose your seat next.</p><div class="ticket-table" id="customerTickets"></div>
- <div class="grid2"><div class="field"><label>Quantity</label><input type="number" id="customerQty" value="1" min="1" max="10"></div><div class="field"><label>Selected seats</label><input id="customerSeatSummary" readonly value="Select seats on the layout"></div></div></section>
- <section class="card" style="margin-top:16px"><div class="card-head"><div><h3>2. Choose your seat</h3><p id="customerMapHint">Choose a ticket type first.</p></div></div><svg class="customer-map" id="customerMap" viewBox="0 0 1100 700"></svg><div class="legend" id="customerLegend"></div><div class="booking-bar" id="bookingBar"><div id="bookingSummary">Select a ticket type and seat(s) to continue.</div><button class="btn primary" id="bookingContinueBtn">Continue to Registration →</button></div></section>
- <section class="card panel" id="registrationDetails" style="margin-top:16px"><h3>3. Your details</h3><p>Only name, phone number and email are needed to register.</p><div class="grid3"><div class="field"><label>Full name *</label><input id="customerName" autocomplete="name" placeholder="Your name"></div><div class="field"><label>Phone number *</label><input id="customerPhone" type="tel" autocomplete="tel" placeholder="+91 98765 43210"></div><div class="field"><label>Email *</label><input id="customerEmail" type="email" autocomplete="email" placeholder="you@example.com"></div></div>
+ <div class="grid2"><div class="field"><label>Quantity</label><input type="number" id="customerQty" value="1" min="1" max="10"></div><div class="field"><label>Selected seats</label><input id="customerSeatSummary" readonly value="No seat selected yet"></div></div></section>
+ <section class="card" style="margin-top:16px"><div class="card-head"><div><h3>2. Choose your seat</h3><p id="customerMapHint">Choose a ticket type first.</p></div></div><svg class="customer-map" id="customerMap" viewBox="0 0 1100 700"></svg><div class="legend" id="customerLegend"></div><div class="booking-bar" id="bookingBar"><div id="bookingSummary">Select a ticket type and seat(s) to continue.</div><button class="btn primary" id="bookingContinueBtn">Continue →</button></div></section>
+ <section class="card panel" id="registrationDetails" style="margin-top:16px"><h3>3. Your details</h3><p>Your name, phone and email.</p><div class="grid3"><div class="field"><label>Full name *</label><input id="customerName" autocomplete="name" placeholder="Your name"></div><div class="field"><label>Phone number *</label><input id="customerPhone" type="tel" autocomplete="tel" placeholder="+91 98765 43210"></div><div class="field"><label>Email *</label><input id="customerEmail" type="email" autocomplete="email" placeholder="you@example.com"></div></div>
  <div class="summary" id="customerSummary"></div><button class="btn primary full" id="confirmRegistrationBtn" style="margin-top:14px">Confirm Registration</button><div id="registrationSuccess" style="margin-top:14px"></div></section>
 </div></section>
 <div class="app view" id="builderView" data-stage="event">
-<aside><div class="brand"><div class="logo">SA</div><div><h1>SeatAI</h1><p>Upload · Recognise · Plan</p></div></div>
-<span class="badge">● Working demo · no dummy layout</span>
-<div class="side-card"><h3>How it works</h3><ol><li>Upload PDF, PNG, JPG or WebP seating plan.</li><li>SeatAI reads the actual file geometry and embedded PDF text.</li><li>Recognised seats appear at their source positions.</li><li>Select single, row, alternate-row, odd/even or gap patterns.</li><li>Assign Platinum, Premium, Standard or custom tiers/prices.</li></ol></div>
-<div class="side-card"><h3>Accuracy control</h3><p>Low-score seats are marked for review. Unknown original labels stay unknown; R1-1 style codes are inferred positions only. You can add, delete and correct seats before export.</p></div>
-<div class="side-card"><h3>Supported venues</h3><p>Theatres, conferences, conventions, stadiums, circular arenas, racing grandstands, enclosures, banquet/marriage halls and other fixed-seating layouts.</p></div></aside>
+<aside><div class="brand"><div class="logo">SA</div><div><h1>SeatAI</h1><p>Event seating, made simple</p></div></div>
+<div class="side-card"><h3>Simple steps</h3><ol><li>Event</li><li>Upload plan</li><li>Check seats</li><li>Design seats</li><li>Tickets</li><li>Event page</li><li>Publish</li></ol></div></aside>
 <main>
-<div class="top"><div><h2 id="venueTitle">Upload a seating plan</h2><p id="venueSubtitle">The layout and seats will be recognised from your uploaded PDF/image — no predefined or dummy seating layout is used.</p></div>
-<div class="actions"><button class="btn" id="exportJsonBtn" disabled>Export JSON</button><button class="btn" id="exportCsvBtn" disabled>Export CSV</button><button class="btn primary" id="uploadTopBtn">Upload Plan</button></div></div>
+<div class="top"><div><h2 id="venueTitle">Upload a seating plan</h2><p id="venueSubtitle">Follow the steps. One thing at a time.</p></div>
+<details class="more-options"><summary>More options</summary><div class="actions"><button class="btn" id="exportJsonBtn" disabled>Export JSON</button><button class="btn" id="exportCsvBtn" disabled>Export CSV</button><button class="btn" id="uploadTopBtn">Upload Plan</button></div></details></div>
 
 <div class="steps" id="builderSteps" aria-label="Builder stages">
-<button class="step active" data-step="event">1. Event Builder</button>
-<button class="step" data-step="upload">2. Upload Plan</button>
-<button class="step" data-step="output">3. Recognised Output</button>
-<button class="step" data-step="design">4. Seating Design</button>
-<button class="step" data-step="tickets">5. Ticket Builder</button>
-<button class="step" data-step="landing">6. Landing Page Builder</button>
-<button class="step" data-step="publish">7. Publish & Preview</button>
-<button class="btn" id="builderLandingBtn" style="margin-left:auto">Customer Landing Page</button></div>
-<section class="card panel" id="eventBuilderPanel" style="margin-bottom:16px"><h3>1. Event Builder</h3><p>Complete the event first. These details become the customer landing page.</p>
+<button class="step active" data-step="event">1. Event</button>
+<button class="step" data-step="upload">2. Upload</button>
+<button class="step" data-step="output">3. Check seats</button>
+<button class="step" data-step="design">4. Design seats</button>
+<button class="step" data-step="tickets">5. Tickets</button>
+<button class="step" data-step="landing">6. Event page</button>
+<button class="step" data-step="publish">7. Publish</button>
+<button class="btn" id="builderLandingBtn" style="margin-left:auto">View event page</button></div>
+<section class="card panel" id="eventBuilderPanel" style="margin-bottom:16px"><h3>1. Event</h3><p>Event name, date and venue.</p>
 <div class="builder-grid"><div>
 <div class="field"><label>Event name *</label><input id="eventName" value="Cochin Grand Stadium Night"></div>
 <div class="grid2"><div class="field"><label>Date *</label><input id="eventDate" type="date" value="2026-12-28"></div><div class="field"><label>Time</label><input id="eventTime" type="time" value="18:30"></div></div>
 <div class="grid2"><div class="field"><label>Venue *</label><input id="eventVenue" value="Cochin Circular Stadium"></div><div class="field"><label>City</label><input id="eventCity" value="Kochi"></div></div></div><div>
-<div class="grid2"><div class="field"><label>Venue type</label><select id="eventVenueType"><option>Circular stadium</option><option>Theatre</option><option>Conference / convention</option><option>Racing grandstand</option><option>Marriage / banquet hall</option><option>Other fixed seating</option></select></div><div class="field"><label>Organiser</label><input id="eventOrganiser" value="CochinEvents"></div></div>
+<details class="more-options"><summary>More options</summary><div class="grid2"><div class="field"><label>Venue type</label><select id="eventVenueType"><option>Circular stadium</option><option>Theatre</option><option>Conference / convention</option><option>Racing grandstand</option><option>Marriage / banquet hall</option><option>Other fixed seating</option></select></div><div class="field"><label>Organiser</label><input id="eventOrganiser" value="CochinEvents"></div></div>
 <div class="field"><label>Event description</label><input id="eventDescription" value="A live stadium event with reserved seating across Platinum, Premium and Standard tiers."></div>
 <div class="notice" id="eventBuilderStatus">Event details are ready to save.</div></div></div>
-<button class="btn primary" id="saveEventBtn">Save Event & Continue to Seating Setup →</button></section>
+</details><button class="btn primary" id="saveEventBtn">Continue →</button></section>
 <section class="kpis" id="seatingKpis">
 <div class="kpi"><span>Recognised seats</span><strong id="kTotal">0</strong><small id="kSource">Waiting for upload</small></div>
 <div class="kpi"><span>Rows</span><strong id="kRows">0</strong><small>Inferred from geometry</small></div>
 <div class="kpi"><span>Sections</span><strong id="kSections">0</strong><small>Spatial groups</small></div>
 <div class="kpi"><span>Selected</span><strong id="kSelected" style="color:var(--accent)">0</strong><small id="kValue">₹0 selected value</small></div>
 <div class="kpi"><span>Review queue</span><strong id="kReview" style="color:var(--warn)">0</strong><small>Low-score seats</small></div></section>
-<section class="card panel" id="outputStageBar" style="margin-bottom:16px"><h3>3. Recognised Output</h3><p id="outputSummary">Upload a plan first — the recognised seats will be shown over your original file here.</p>
-<div class="toolbar"><button class="btn" id="outputRotate90Btn">↻ Rotate 90° &amp; re-recognise</button><button class="btn" id="outputFlip180Btn">⇅ Flip 180° &amp; re-recognise</button><button class="btn" id="outputLabelsBtn">Labels</button><button class="btn" id="outputReviewBtn">Review Only</button></div>
-<div class="stage-nav"><button class="btn" id="outputBackBtn">← Back to Upload</button><button class="btn primary" id="outputContinueBtn">Looks right — Continue to Seating Design →</button></div></section>
+<section class="card panel" id="outputStageBar" style="margin-bottom:16px"><h3>3. Check seats</h3><p id="outputSummary">Upload a plan first. Seats will be shown on your original file.</p>
+<details class="more-options"><summary>More options</summary><div class="toolbar"><button class="btn" id="outputRotate90Btn">↻ Rotate 90° &amp; re-recognise</button><button class="btn" id="outputFlip180Btn">⇅ Flip 180° &amp; re-recognise</button><button class="btn" id="outputLabelsBtn">Labels</button><button class="btn" id="outputReviewBtn">Review Only</button></div></details>
+<div class="stage-nav"><button class="btn back-link" id="outputBackBtn">← Back</button><button class="btn primary" id="outputContinueBtn">Looks right — Continue →</button></div></section>
 <div class="workspace" id="seatingWorkspace">
 <section class="card"><div class="card-head"><div><h3 id="mapTitle">Recognised layout</h3><p id="mapSubtitle">Upload a plan to begin</p></div>
-<div class="toolbar"><button class="chip active" id="overlayBtn">Source + Seats</button><button class="chip" id="cleanBtn">Clean Layout</button><button class="chip" id="labelsBtn">Labels</button><button class="chip" id="reviewOnlyBtn">Review Only</button></div></div>
+<details class="more-options"><summary>More options</summary><div class="toolbar"><button class="chip active" id="overlayBtn">Source + Seats</button><button class="chip" id="cleanBtn">Clean Layout</button><button class="chip" id="labelsBtn">Labels</button><button class="chip" id="reviewOnlyBtn">Review Only</button></div></details></div>
 <div class="map-wrap" id="mapWrap"><svg id="seatMap" viewBox="0 0 1100 700" aria-label="Recognised seating layout"><g id="mapViewport"></g></svg>
-<div class="empty" id="emptyState"><div class="empty-box"><h3>Drop your seating plan here</h3><p>PDF, PNG, JPG/JPEG or WebP. SeatAI will read the uploaded file, recognise repeated seat symbols, reconstruct rows/sections and place editable seats over the original plan.</p><button class="btn primary" id="chooseBtn">Choose PDF / Image</button> <button class="btn" id="pasteBtnEmpty">📋 Paste Screenshot</button><p>Or press <span class="kbd">Ctrl</span> + <span class="kbd">V</span> to paste a screenshot directly.</p></div></div></div>
-<div class="legend"><span><i class="dot" style="background:#f59e0b"></i>Platinum</span><span><i class="dot" style="background:#a78bfa"></i>Premium</span><span><i class="dot" style="background:#38bdf8"></i>Standard</span><span><i class="dot" style="background:#34d399"></i>Economy / selected</span><span><i class="dot" style="background:#fb7185"></i>Blocked</span><span style="margin-left:auto">Drag to pan · scroll to zoom · Shift-click multi-select</span></div></section>
+<div class="empty" id="emptyState"><div class="empty-box"><h3>Drop your seating plan here</h3><p>PDF, JPG, PNG or WebP.</p><button class="btn primary" id="chooseBtn">Choose PDF / Image</button> <button class="btn" id="pasteBtnEmpty">📋 Paste Screenshot</button><p>Or press <span class="kbd">Ctrl</span> + <span class="kbd">V</span> to paste a screenshot directly.</p></div></div></div>
+<div class="legend"><span>Drag to move · scroll to zoom · click a seat to select</span></div></section>
 <div id="seatingSidePanels">
-<section class="card panel" id="uploadStagePanel"><h3>2. Upload Plan</h3> Seating Setup — Upload & Analyse</h3><p>Recognition runs on the actual uploaded file through the SeatAI backend.</p>
+<section class="card panel" id="uploadStagePanel"><h3>2. Upload</h3><p>Add your seating plan.</p>
 <input class="hidden" type="file" id="fileInput" accept=".pdf,image/png,image/jpeg,image/webp">
 <div class="paste-zone" id="pasteDropZone" tabindex="0" role="button" aria-label="Upload, drop or paste a seating plan"><strong>Drop, choose, or paste your plan</strong>
-<p>Press <span class="kbd">Ctrl</span> + <span class="kbd">V</span> anywhere in the builder to paste a screenshot, or use the paste button. PDF, JPG/JPEG, PNG and WebP are decoded by the SeatAI backend.</p>
+<p>Press <span class="kbd">Ctrl</span> + <span class="kbd">V</span> to paste a screenshot. PDF, JPG, PNG and WebP work.</p>
 <div class="grid2"><button class="btn primary" id="pasteBtn" type="button">📋 Paste Screenshot / Image</button><button class="btn" id="chooseBtn2" type="button">Choose PDF / Image</button></div></div>
-<div class="grid2"><div class="field"><label>PDF page</label><input type="number" id="pageNumber" value="1" min="1"></div><div class="field"><label>Render DPI</label><select id="dpi"><option>200</option><option selected>300</option><option>400</option></select></div></div>
+<details class="more-options"><summary>More options</summary><div class="grid2"><div class="field"><label>PDF page</label><input type="number" id="pageNumber" value="1" min="1"></div><div class="field"><label>Render DPI</label><select id="dpi"><option>200</option><option selected>300</option><option>400</option></select></div></div>
 <button class="btn primary full" id="uploadBtn">Upload PDF / Image</button>
 <div class="grid2" style="margin-top:10px"><button class="btn" id="rotate90Btn" disabled>↻ Rotate 90° &amp; re-recognise</button><button class="btn" id="rotate180Btn" disabled>⇅ Flip 180° &amp; re-recognise</button></div>
-<p style="font-size:12px">Sideways screenshots are auto-corrected. If the plan is upside down, use Flip 180° — recognition re-runs on the same file, no re-upload needed.</p>
+<p>Sideways screenshots are fixed automatically.</p>
 <div class="notice" id="uploadStatus">Waiting for a seating plan.</div><div class="progress"><div id="progressBar"></div></div>
-<div class="field"><label>Venue heading</label><input id="headingInput" placeholder="Recognised heading will appear here"></div></section>
+<div class="field"><label>Venue heading</label><input id="headingInput" placeholder="Recognised heading will appear here"></div></details></section>
 
-<section class="card panel design-only" id="designStagePanel"><h3>4. Seating Design — Arrange & Style</h3><p>This is the clean designed layout customers will see. Seats stay exactly where they were recognised; only the seat shape and theme change.</p>
+<section class="card panel design-only" id="designStagePanel"><h3>4. Design seats</h3><p>Choose a seat shape, select seats, then apply a tier.</p>
 <div class="field"><label>Seat shape</label><div class="shape-grid" id="seatShapeGrid">
 <button class="shape-btn" data-seat-shape="traditional"><span class="shape-icon">🪑</span>Traditional Seat<small>Classic chair symbol</small></button>
 <button class="shape-btn active" data-seat-shape="polygon"><span class="shape-icon">⬟</span>Polygon<small>Recommended · recognised shape</small></button>
 <button class="shape-btn" data-seat-shape="round"><span class="shape-icon">●</span>Round<small>Circle symbol</small></button></div></div>
-<div class="field"><label>Theme / design</label><div class="theme-grid" id="seatThemeGrid">
+<details class="more-options"><summary>More options — theme</summary><div class="field"><label>Theme / design</label><div class="theme-grid" id="seatThemeGrid">
 <button class="theme-btn active" data-seat-theme="midnight"><span class="theme-swatch"><i style="background:#f59e0b"></i><i style="background:#a78bfa"></i><i style="background:#38bdf8"></i></span>Midnight<small>Dark stage</small></button>
 <button class="theme-btn" data-seat-theme="classic"><span class="theme-swatch"><i style="background:#b45309"></i><i style="background:#6d28d9"></i><i style="background:#0369a1"></i></span>Classic Light<small>Bright hall</small></button>
 <button class="theme-btn" data-seat-theme="royal"><span class="theme-swatch"><i style="background:#facc15"></i><i style="background:#e879f9"></i><i style="background:#22d3ee"></i></span>Royal Gold<small>Premium event</small></button></div></div>
-<div class="stage-nav"><button class="btn" id="designBackBtn">← Back to Output</button></div><div id="finaliseSlot"></div></section>
+</details><div class="stage-nav"><button class="btn back-link" id="designBackBtn">← Back</button></div><div id="finaliseSlot"></div></section>
 
-<section class="card panel design-only" style="margin-top:16px"><h3>Pattern Selection</h3><p>Select recognised seats by row, alternate rows, odd/even position or a custom gap pattern.</p>
-<div class="field"><label>Scope</label><select id="scopeSelect"><option value="all">All recognised seats</option><option value="section">Selected seat’s section</option><option value="row">Selected seat’s row</option></select></div>
-<div class="field"><label>Pattern</label><select id="patternSelect">
+<section class="card panel design-only" style="margin-top:16px"><h3>Select seats</h3><p>Pick a pattern, then select.</p>
+<details class="more-options"><summary>More options</summary><div class="field"><label>Scope</label><select id="scopeSelect"><option value="all">All recognised seats</option><option value="section">Selected seat’s section</option><option value="row">Selected seat’s row</option></select></div>
+</details><div class="field"><label>Pattern</label><select id="patternSelect">
 <option value="row">Entire row of selected seat</option><option value="alternate_odd_rows">Alternate rows — odd rows</option><option value="alternate_even_rows">Alternate rows — even rows</option>
 <option value="odd_positions">Odd-numbered seats in each row</option><option value="even_positions">Even-numbered seats in each row</option>
 <option value="every_2">Every 2nd seat (one-seat gap)</option><option value="every_3">Every 3rd seat (two-seat gap)</option><option value="custom_gap">Custom gap pattern</option>
 <option value="section">Entire section of selected seat</option><option value="review">Review queue</option></select></div>
-<div class="grid3"><div class="field"><label>Start</label><input type="number" id="gapStart" value="1" min="1"></div><div class="field"><label>Take</label><input type="number" id="gapTake" value="1" min="1"></div><div class="field"><label>Skip</label><input type="number" id="gapSkip" value="1" min="0"></div></div>
-<div class="grid2"><button class="btn primary" id="applyPatternBtn">Select Pattern</button><button class="btn" id="clearSelectionBtn">Clear Selection</button></div>
+<details class="more-options"><summary>More options — custom gap</summary><div class="grid3"><div class="field"><label>Start</label><input type="number" id="gapStart" value="1" min="1"></div><div class="field"><label>Take</label><input type="number" id="gapTake" value="1" min="1"></div><div class="field"><label>Skip</label><input type="number" id="gapSkip" value="1" min="0"></div></div>
+</details><div class="grid2"><button class="btn primary" id="applyPatternBtn">Select seats</button><button class="btn" id="clearSelectionBtn">Clear Selection</button></div>
 <p id="selectionSummary">No seats selected.</p><div class="selection-list" id="selectionList"></div></section>
 
-<section class="card panel design-only" style="margin-top:16px"><h3>Tier Priority & Ticket Price</h3><p>Apply a tier to the current selection. Prices are editable.</p>
+<section class="card panel design-only" style="margin-top:16px"><h3>Tiers & prices</h3><p>Use suggested tiers, or make your own under More options.</p>
 <div class="tiers" id="tierButtons"></div>
-<div class="grid2"><div class="field"><label>Tier name</label><input id="tierName" value="Premium"></div><div class="field"><label>Price ₹</label><input type="number" id="tierPrice" value="1999" min="0"></div></div>
 <div class="notice" id="suggestedTiersBox">Suggested tiers will appear here based on the event/venue type.</div>
-<div class="grid2"><button class="btn" id="applySuggestedTiersBtn" type="button">Apply Suggested Tiers</button><button class="btn" id="saveCustomTierBtn" type="button">Save Custom Tier</button></div>
+<div class="grid2"><button class="btn" id="applySuggestedTiersBtn" type="button">Apply Suggested Tiers</button></div><details class="more-options"><summary>More options — custom tier</summary><div class="grid2"><div class="field"><label>Tier name</label><input id="tierName" value="Premium"></div><div class="field"><label>Price ₹</label><input type="number" id="tierPrice" value="1999" min="0"></div></div>
+<div class="grid2"><button class="btn" id="saveCustomTierBtn" type="button">Save Custom Tier</button></div>
 <div class="grid2"><div class="field"><label>Tier colour</label><input type="color" id="tierColor" value="#a78bfa"></div><div class="field"><label>Priority (1 = highest)</label><input type="number" id="tierPriority" value="2" min="1" max="99"></div></div>
 <p style="font-size:12px">Custom names are welcome — for example Exclusive, Gold, Silver or Paddock Club. Suggested tiers are added without deleting your existing tiers or seat assignments.</p>
 <div class="field"><label>Seat status</label><select id="statusSelect"><option value="available">Available</option><option value="reserved">Reserved</option><option value="occupied">Occupied</option><option value="blocked">Blocked</option></select></div>
-<button class="btn primary full" id="applyTierBtn">Apply Tier / Price / Status</button>
+</details><button class="btn primary full" id="applyTierBtn">Apply tier</button>
 <div class="bars" id="tierBars"></div></section>
 
-<details class="advanced design-only" id="advancedEditor"><summary>Advanced — correct seats & diagnostics</summary><section class="card panel"><h3>Correct Seats</h3><p>Select one seat to edit its label, row or section. Add a missed seat or delete a false detection.</p>
+<details class="advanced design-only" id="advancedEditor"><summary>More options — correct seats</summary><section class="card panel"><h3>Correct seats</h3><p>Fix a label, add a missed seat, or delete a wrong one.</p>
 <div class="grid3"><div class="field"><label>Label</label><input id="editLabel" placeholder="Unknown"></div><div class="field"><label>Row</label><input id="editRow" type="number" min="1"></div><div class="field"><label>Section</label><input id="editSection"></div></div>
 <div class="grid2"><button class="btn" id="saveSeatBtn">Save Correction</button><button class="btn danger" id="deleteSeatBtn">Delete Selected</button></div>
 <div class="grid2" style="margin-top:10px"><button class="btn" id="addSeatBtn">Add Missed Seat</button><button class="btn" id="nextReviewBtn">Next Review Seat</button></div>
 <div class="notice warn" id="diagnostics">Diagnostics will appear after recognition.</div></section></details>
 </div></div>
-<section class="card panel" id="ticketBuilderPanel" style="margin-top:16px"><h3>5. Ticket Builder</h3><p>After seating is finalised and tier prices are set, create ticket types and decide who each ticket is for. Each ticket maps to one seating tier; availability is calculated from assigned available seats.</p>
-<div id="ticketRows"></div><div class="grid2"><button class="btn" id="addTicketBtn">+ Add Ticket Type</button><button class="btn" id="refreshTicketsBtn">Refresh Availability</button></div>
-<div class="notice" id="ticketBuilderStatus">Finalise seating first, then build tickets.</div><div class="stage-nav"><button class="btn" id="ticketsBackBtn">← Back to Seating Design</button><button class="btn primary" id="ticketsContinueBtn">Continue to Landing Page Builder →</button></div></section>
-<section class="card panel" id="landingBuilderPanel" style="margin-top:16px"><h3>6. Landing Page Builder</h3><p>Build a simple, traditional event landing page: header, title, description, pictures, Register Now button and contact details at the bottom. The preview updates as you type.</p>
+<section class="card panel" id="ticketBuilderPanel" style="margin-top:16px"><h3>5. Tickets</h3><p>One row per ticket type. Choose who it is for and its seating tier.</p>
+<div id="ticketRows"></div><div class="grid2"><button class="btn" id="addTicketBtn">+ Add ticket</button><details class="more-options"><summary>More options</summary><button class="btn" id="refreshTicketsBtn">Refresh availability</button></details></div>
+<div class="notice" id="ticketBuilderStatus">Finish seating first.</div><div class="stage-nav"><button class="btn back-link" id="ticketsBackBtn">← Back</button><button class="btn primary" id="ticketsContinueBtn">Continue →</button></div></section>
+<section class="card panel" id="landingBuilderPanel" style="margin-top:16px"><h3>6. Event page</h3><p>Title, description, pictures and contact. Preview updates as you type.</p>
 <div class="landing-builder-grid"><div>
-<div class="field"><label>Header / organiser line</label><input id="landingHeader" placeholder="e.g. CochinEvents presents"></div>
 <div class="field"><label>Page title</label><input id="landingTitle" placeholder="Uses event name if left blank"></div>
-<div class="field"><label>Subtitle</label><input id="landingSubtitle" placeholder="e.g. Formula racing — one day only"></div>
 <div class="field"><label>Description</label><textarea id="landingDescription" rows="4" placeholder="A short description of the event"></textarea></div>
-<div class="grid2"><div class="field"><label>Register button text</label><input id="landingRegisterText" value="Register Now"></div>
-<div class="field"><label>Font</label><select id="landingFont"><option value="classic-serif">Classic Serif</option><option value="clean-sans">Clean Sans</option><option value="elegant-georgia">Elegant Georgia</option><option value="modern">Modern</option></select></div></div>
-<details class="advanced"><summary>Optional — pictures, font, colour & contact</summary><div class="grid2"><div class="field"><label>Accent colour</label><input type="color" id="landingAccent" value="#b91c1c"></div>
-<div class="field"><label>Pictures (up to 3)</label><input type="file" id="landingPictures" accept="image/png,image/jpeg,image/webp" multiple></div></div>
-<div class="pic-thumbs" id="landingPicThumbs"></div><p style="font-size:12px">Pictures are stored in this browser for the demo. Each picture must be under 1.5 MB.</p>
+<div class="field"><label>Register button text</label><input id="landingRegisterText" value="Register Now"></div>
+<div class="field"><label>Pictures (up to 3)</label><input type="file" id="landingPictures" accept="image/png,image/jpeg,image/webp" multiple></div>
+<div class="pic-thumbs" id="landingPicThumbs"></div><p style="font-size:12px">Each picture must be under 1.5 MB.</p>
 <h4>Contact details (shown at the bottom)</h4>
 <div class="field"><label>Contact name / organiser</label><input id="landingContactName" placeholder="Organiser name"></div>
 <div class="grid2"><div class="field"><label>Contact phone</label><input id="landingContactPhone" placeholder="+91 ..."></div>
 <div class="field"><label>Contact email</label><input id="landingContactEmail" type="email" placeholder="events@example.com"></div></div>
-</details></div><div><h4 style="margin-top:0">Live preview</h4><div class="landing-preview" id="landingLivePreview"></div>
-<button class="btn full" id="landingFullPreviewBtn" style="margin-top:12px">Preview Full Landing Page</button></div></div>
-<div class="stage-nav"><button class="btn" id="landingBackBtn">← Back to Ticket Builder</button><button class="btn primary" id="landingContinueBtn">Save Landing Page & Continue to Publish →</button></div></section>
-<section class="card panel" id="publishPanel" style="margin-top:16px"><h3>7. Publish & Preview</h3><p>Publish the event to the customer landing page. Customers can open the event, register, choose a ticket type and select seats.</p>
-<div class="summary" id="publishSummary"></div><div class="grid2" style="margin-top:14px"><button class="btn primary" id="publishEventBtn">Publish Event</button><button class="btn" id="previewCustomerBtn">Preview Customer Page</button></div><div class="stage-nav"><button class="btn" id="publishBackBtn">← Back to Landing Page Builder</button></div></section>
+<details class="more-options"><summary>More options — font & colour</summary><div class="field"><label>Header / organiser line</label><input id="landingHeader" placeholder="e.g. CochinEvents presents"></div>
+<div class="field"><label>Subtitle</label><input id="landingSubtitle" placeholder="e.g. Formula racing — one day only"></div>
+<div class="field"><label>Font</label><select id="landingFont"><option value="classic-serif">Classic Serif</option><option value="clean-sans">Clean Sans</option><option value="elegant-georgia">Elegant Georgia</option><option value="modern">Modern</option></select></div><div class="field"><label>Accent colour</label><input type="color" id="landingAccent" value="#b91c1c"></div></details></div><div><h4 style="margin-top:0">Live preview</h4><div class="landing-preview" id="landingLivePreview"></div>
+<button class="btn full" id="landingFullPreviewBtn" style="margin-top:12px">Preview event page</button></div></div>
+<div class="stage-nav"><button class="btn back-link" id="landingBackBtn">← Back</button><button class="btn primary" id="landingContinueBtn">Continue →</button></div></section>
+<section class="card panel" id="publishPanel" style="margin-top:16px"><h3>7. Publish</h3><p>Check the summary, then publish.</p>
+<div class="summary" id="publishSummary"></div><div class="grid2" style="margin-top:14px"><button class="btn primary" id="publishEventBtn">Publish Event</button><button class="btn" id="previewCustomerBtn">Preview event page</button></div><div class="stage-nav"><button class="btn back-link" id="publishBackBtn">← Back</button></div></section>
 </main></div><div class="toast" id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -314,13 +323,13 @@ function renderTicketRows(){const tierNames=Object.keys(tiers);$('ticketRows').i
 <div class="field"><label>Ticket type</label><input data-field="name" value="${t.name}"></div>
 <div class="field"><label>Who is it for?</label><input data-field="audience" value="${t.audience}"></div>
 <div class="field"><label>Seating tier</label><select data-field="tier">${tierNames.map(n=>`<option ${n===t.tier?'selected':''}>${n}</option>`).join('')}</select></div>
-<div class="field"><label>Quantity limit</label><input data-field="limit" type="number" min="0" value="${t.limit}" title="0 means use all assigned seats"></div>
+<details class="more-options"><summary>More options</summary><div class="field"><label>Quantity limit</label><input data-field="limit" type="number" min="0" value="${t.limit}" title="0 means use all assigned seats"></div>
 <div class="field"><label>Status</label><select data-field="status"><option value="open" ${t.status==='open'?'selected':''}>Open</option><option value="closed" ${t.status==='closed'?'selected':''}>Closed</option></select></div>
-<button class="btn danger" data-remove="${i}">Remove</button>
-<div style="grid-column:1/-1;color:var(--muted);font-size:13px">${t.tier} · ${money(tiers[t.tier]?.price||0)} · <strong style="color:white">${ticketAvailability(t)} available</strong> from finalised seating · max ${t.maxPerPerson||10} per person</div></div>`).join('');
+<button class="btn danger" data-remove="${i}">Remove ticket</button></details>
+<div style="grid-column:1/-1;color:var(--muted);font-size:13px">${t.tier} · ${money(tiers[t.tier]?.price||0)} · <strong style="color:white">${ticketAvailability(t)} available</strong> · max ${t.maxPerPerson||10} per person</div></div>`).join('');
  document.querySelectorAll('#ticketRows [data-field]').forEach(el=>el.onchange=()=>{const row=el.closest('.ticket-row'),t=flow.tickets[+row.dataset.index],f=el.dataset.field;t[f]=f==='limit'?Math.max(0,+el.value||0):el.value;renderTicketRows();updatePublishSummary();saveFlow(false)});
  document.querySelectorAll('#ticketRows [data-remove]').forEach(b=>b.onclick=()=>{flow.tickets.splice(+b.dataset.remove,1);renderTicketRows();updatePublishSummary()});
- $('ticketBuilderStatus').textContent=state.seats.length?`${state.seats.length} finalised seats available for ticket mapping.`:'Finalise seating first, then build tickets.'}
+ $('ticketBuilderStatus').textContent=state.seats.length?`${state.seats.length} seats ready.`:'Finish seating first.'}
 function setStep(step){document.querySelectorAll('#builderSteps .step').forEach(b=>b.classList.toggle('active',b.dataset.step===step))}
 function showSeatingStage(stage){$('builderView').dataset.stage=stage;setStep(stage);
  if(stage==='output'){state.showSource=true;$('overlayBtn').classList.add('active');$('cleanBtn').classList.remove('active');render()}
@@ -331,7 +340,7 @@ function goStep(step){showSeatingStage(step)}
 document.querySelectorAll('#builderSteps .step').forEach(b=>b.onclick=()=>goStep(b.dataset.step));
 $('saveEventBtn').onclick=()=>{const e=readEvent();if(!e.name||!e.date||!e.venue)return toast('Event name, date and venue are required');flow.event=e;flow.eventSaved=true;$('eventBuilderStatus').innerHTML=`<strong>Event saved.</strong><br>${e.name} · ${eventMeta(e)}`;document.querySelector('[data-step="event"]').classList.add('done');saveFlow(false);goStep('upload');toast('Event complete — now analyse and finalise seating')};
 /* Finalise seating button injected into correction panel */
-const finaliseBtn=document.createElement('button');finaliseBtn.className='btn primary full';finaliseBtn.style.marginTop='12px';finaliseBtn.textContent='Finalise Seating & Continue to Ticket Builder →';
+const finaliseBtn=document.createElement('button');finaliseBtn.className='btn primary full';finaliseBtn.style.marginTop='12px';finaliseBtn.textContent='Done — Continue →';
 $('finaliseSlot').appendChild(finaliseBtn);
 finaliseBtn.onclick=()=>{if(!flow.eventSaved&&!flow.event)return toast('Complete Event Builder first');if(!state.seats.length)return toast('Upload and analyse a seating layout first');
  const review=state.seats.filter(s=>s.review_status==='needs_review').length;
@@ -504,7 +513,7 @@ $('landingPictures').addEventListener('change',async e=>{const files=[...e.targe
   if(JSON.stringify(flow.landing.pictures).length+dataUrl.length>4200000)return toast('Pictures are too large together for browser demo storage');
   flow.landing.pictures.push(dataUrl)}
  renderLandingThumbs();renderLandingPreview();saveFlow(false);toast('Landing picture(s) added')});
-$('landingFullPreviewBtn').onclick=()=>{flow.landing=readLanding();saveFlow(false);document.body.classList.add('simple-landing');$('eventLanding').innerHTML=landingHtml(false);wireLandingRegister($('eventLanding'));showView('landingView');toast('Landing page preview — use Developer / Event Builder to go back')};
+$('landingFullPreviewBtn').onclick=()=>{flow.landing=readLanding();saveFlow(false);document.body.classList.add('simple-landing');$('eventLanding').innerHTML=landingHtml(false);wireLandingRegister($('eventLanding'));showView('landingView');toast('Landing page preview — use Event Builder to go back')};
 $('landingBackBtn').onclick=()=>showSeatingStage('tickets');
 $('landingContinueBtn').onclick=()=>{flow.landing=readLanding();document.querySelector('[data-step="landing"]').classList.add('done');saveFlow(false);updatePublishSummary();showSeatingStage('publish')};
 $('ticketsContinueBtn').onclick=()=>{document.querySelector('[data-step="tickets"]').classList.add('done');renderSuggestedTiers();renderLandingPreview();showSeatingStage('landing')};

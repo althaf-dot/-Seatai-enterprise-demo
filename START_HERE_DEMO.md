@@ -1,6 +1,6 @@
-# SeatAI Demo v8 — Landing, Tiers & Simple Booking
+# SeatAI Demo v9 — Simple UI
 
-Extract into a NEW isolated folder, for example `D:\SeatAI_Demo_v8`. Do not extract over your Antigravity project or other projects.
+Extract into a NEW isolated folder, for example `D:\SeatAI_Demo_v9`. Do not extract over your Antigravity project or other projects.
 
 ## Run on Windows
 Double-click `RUN_DEMO_WINDOWS.bat`, keep the terminal open, then open:
@@ -34,3 +34,10 @@ Circular/elliptical/oval stadium bowls are read as seating rings with radial-ais
 - "running scripts is disabled" in PowerShell: use `RUN_DEMO_WINDOWS.bat`, or `powershell -ExecutionPolicy Bypass -File .\run_demo_isolated.ps1` (applies only to that run).
 - Paste button blocked: browser clipboard permission — press **Ctrl+V** in the builder instead.
 - Health check: http://127.0.0.1:18080/api/v1/health
+
+
+## v9 simple UI
+
+- Customer page: one header, event hero, Register Now, then Ticket → Seat → Details. No finder/categories/basket clutter once published.
+- Builder: one stage at a time with plain labels (Event → Upload → Check seats → Design seats → Tickets → Event page → Publish), one clear Continue button, Back as a secondary link.
+- Secondary controls (export, PDF page/DPI, rotate/flip, theme, custom tier, font/colour, ticket limit/status) are collapsed under **More options**. KPI cards are hidden; counts show in the Check seats summary.

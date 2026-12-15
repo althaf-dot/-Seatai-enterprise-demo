@@ -22,7 +22,7 @@ def test_structural_flow_order_and_customer_registration():
 def test_ticket_builder_maps_audience_to_tier_and_availability():
     assert "Who is it for?" in HTML
     assert "ticketAvailability" in HTML
-    assert "available</strong> from finalised seating" in HTML
+    assert "available</strong>" in HTML
     assert "localStorage.setItem(flowKey" in HTML
 
 
@@ -44,17 +44,17 @@ def test_v7_staged_editor_upload_paste_and_output():
         "Ctrl",
         "navigator.clipboard.read",
         "addEventListener('paste'",
-        "PDF, JPG/JPEG, PNG and WebP",
+        "PDF, JPG, PNG and WebP",
     ]:
         assert marker in HTML
     # Recognised output stage with rotate/flip/re-recognise and continue
     for marker in [
-        "3. Recognised Output",
+        "3. Check seats",
         'id="outputSummary"',
         'id="outputRotate90Btn"',
         'id="outputFlip180Btn"',
         'id="outputContinueBtn"',
-        "Continue to Seating Design",
+        "Looks right — Continue",
         "original recognised polygon",
     ]:
         assert marker in HTML
@@ -82,7 +82,7 @@ def test_v7_seat_shapes_themes_and_simplified_controls():
     # Advanced controls collapsed; pattern/tier controls retained in design stage
     assert 'id="advancedEditor"' in HTML
     assert "<details" in HTML
-    for marker in ["Pattern Selection", "Tier Priority & Ticket Price", "applyPatternBtn", "applyTierBtn"]:
+    for marker in ["Select seats", "Tiers & prices", "applyPatternBtn", "applyTierBtn"]:
         assert marker in HTML
 
 
@@ -92,14 +92,14 @@ def test_v8_landing_page_builder_stage_and_preview():
     # Landing builder sits before Publish in the staged flow
     assert HTML.index('id="landingBuilderPanel"') < HTML.index('id="publishPanel"')
     for marker in [
-        "6. Landing Page Builder",
+        "6. Event page",
         'id="landingHeader"', 'id="landingTitle"', 'id="landingSubtitle"',
         'id="landingDescription"', 'id="landingRegisterText"', "Register Now",
         'id="landingContactName"', 'id="landingContactPhone"', 'id="landingContactEmail"',
         'id="landingFont"', 'id="landingAccent"', 'id="landingPictures"',
         "up to 3", "1.5 MB", "readAsDataURL",
         'id="landingLivePreview"', "Live preview",
-        'id="landingFullPreviewBtn"', "Preview Full Landing Page",
+        'id="landingFullPreviewBtn"', "Preview event page",
         'id="eventLanding"', "el-header", "el-gallery", "el-contact", "Contact Us",
         "landingHtml", "data-landing-register",
     ]:
@@ -131,7 +131,7 @@ def test_v8_minimal_registration_and_booking_map():
     # Only name, phone, email — in that order — with validation
     assert HTML.index('id="customerName"') < HTML.index('id="customerPhone"') < HTML.index('id="customerEmail"')
     for marker in [
-        "Only name, phone number and email are needed",
+        "Your name, phone and email.",
         "Enter your full name", "Enter a valid phone number", "Enter a valid email address",
         "customer:{name,phone,email}",
     ]:
@@ -141,7 +141,7 @@ def test_v8_minimal_registration_and_booking_map():
         "Available", "Selected", "Booked", "Unavailable",
         ".customer-seat.booked", "That seat is already booked",
         'id="bookingBar"', 'id="bookingSummary"', 'id="bookingContinueBtn"',
-        "Continue to Registration",
+        "Continue →",
     ]:
         assert marker in HTML
 
@@ -153,5 +153,35 @@ def test_v8_simple_customer_ux_no_clutter():
     # One clear path with plain wording
     for marker in ["1. Choose your ticket", "2. Choose your seat", "3. Your details",
                    "Pick a ticket type. You will choose your seat next.",
-                   "Optional — pictures, font, colour & contact"]:
+                   "More options — font & colour"]:
         assert marker in HTML
+
+
+def test_v9_simple_ui_declutter():
+    # Plain short stage labels, one primary Continue per stage, secondary Back links
+    for marker in ["1. Event", "2. Upload", "3. Check seats", "4. Design seats",
+                   "5. Tickets", "6. Event page", "7. Publish",
+                   "Follow the steps. One thing at a time.", "back-link",
+                   "Done — Continue"]:
+        assert marker in HTML
+    # Secondary/advanced controls collapsed under More options; KPIs hidden by default
+    assert HTML.count("More options") >= 8
+    assert "#seatingKpis{display:none!important}" in HTML
+    assert "details.more-options" in HTML
+    # Larger touch targets / consistent type
+    assert "min-height:48px" in HTML
+    # Published customer page: no nav links, basket or footer clutter
+    assert "body.simple-landing .site-nav a" in HTML
+    assert "body.simple-landing .basket-pill" in HTML
+    assert "body.simple-landing #siteFooter" in HTML
+    # Design default: shape + suggested tiers + apply; theme/custom collapsed
+    assert "More options — theme" in HTML
+    assert "More options — custom tier" in HTML
+    assert "Apply Suggested Tiers" in HTML and "Apply tier" in HTML
+    # Landing builder default fields visible, font/colour collapsed
+    assert HTML.index('id="landingPictures"') < HTML.index("More options — font & colour")
+    assert HTML.index('id="landingContactName"') < HTML.index("More options — font & colour")
+    # Sidebar reduced to simple steps (no accuracy/venue jargon cards)
+    assert "Simple steps" in HTML
+    assert "Accuracy control" not in HTML
+    assert "Supported venues" not in HTML
