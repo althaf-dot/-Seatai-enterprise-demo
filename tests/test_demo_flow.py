@@ -439,3 +439,17 @@ def test_chair_always_upright_one_direction_labels_upright():
     assert "/^(north|south|east|west)$/i" in panels
     for word in ["'NORTH'", "'SOUTH'", "'EAST'", "'WEST'"]:
         assert word not in panels
+
+
+def test_background_matches_input_inner_fit_aisles_preserved():
+    for marker in ["function layoutBackground()", "function backgroundExtent(seats)",
+                   "state.backgroundHint=map.background",
+                   "bg?.shape==='ellipse'", "fitRx", "fitRy",
+                   "Preserve section/aisle gaps",
+                   "never rotated or inverted against the uploaded plan",
+                   "fill-opacity:.62"]:
+        assert marker in HTML, marker
+    # Centre/background renders before seats (seats on top) in every map.
+    for order in ["sectionPanels(disp)+rowGuides(disp)+centreStage(disp)",
+                  "sectionPanels(seats)+rowGuides(seats)+centreStage(seats)"]:
+        assert order in HTML

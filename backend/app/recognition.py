@@ -624,6 +624,10 @@ def _circular_geometry(seats: list[dict[str, Any]], width: int, height: int) -> 
         band["bowl_tier"] = tier
     return {
         "centre": [round(cx, 2), round(cy, 2)],
+        "inner_ellipse": {"centre": [round(cx, 2), round(cy, 2)],
+                          "rx": round(float(inner_a), 2), "ry": round(float(inner_b), 2)},
+        "outer_ellipse": {"centre": [round(cx, 2), round(cy, 2)],
+                          "rx": round(float(outer_a), 2), "ry": round(float(outer_b), 2)},
         "angular_coverage": round(angular_coverage, 3),
         "inner_hole_ratio": round(inner_hole, 3),
         "axis_ratio": round(axis_ratio, 3),
@@ -675,6 +679,7 @@ def _assign_circular_rows_and_sections(seats: list[dict[str, Any]], geometry: di
         median_gap = float(np.median([g for g, _ in gaps if g > 0]))
         threshold = max(4.5, median_gap * 2.4)
         boundaries = sorted(nxt for gap, nxt in gaps if gap >= threshold)
+    geometry["aisle_angles_degrees"] = [round(float(b), 2) for b in boundaries] if 3 <= len(boundaries) <= 24 else []
     if 3 <= len(boundaries) <= 24:
         import bisect
 
@@ -818,8 +823,17 @@ def _assign_text(seats: list[dict[str, Any]], extraction: dict[str, Any], scale:
         "banquet": r"banquet|wedding|marriage|function",
     }
     all_text = " ".join(w["text"] for w in words).lower()
+    centre_label = None
+    for pattern, label in ((r"race\s*track|circuit", "RACE TRACK"), (r"\btrack\b", "TRACK"),
+                           (r"\bpitch\b", "PITCH"), (r"\bstage\b", "STAGE"),
+                           (r"\bscreen\b", "SCREEN"), (r"\bcourt\b", "COURT"),
+                           (r"\bfield\b", "FIELD")):
+        if re.search(pattern, all_text):
+            centre_label = label
+            break
     venue_type = next((name for name, pattern in venue_keywords.items() if re.search(pattern, all_text)), "fixed_seating_venue")
-    return {"heading": heading, "heading_bbox": heading_bbox, "venue_type": venue_type, "embedded_words": len(words)}
+    return {"heading": heading, "heading_bbox": heading_bbox, "venue_type": venue_type,
+            "embedded_words": len(words), "centre_label": centre_label}
 
 
 def _detect_structures(rgb: np.ndarray, seats: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -835,6 +849,17 @@ def _detect_structures(rgb: np.ndarray, seats: list[dict[str, Any]]) -> list[dic
     _, mask = cv2.threshold(gray, 0, 255, (cv2.THRESH_BINARY if dark_bg else cv2.THRESH_BINARY_INV) + cv2.THRESH_OTSU)
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    contours = list(contours)
+    # Second pass: light-filled centre/stage regions (pale track/pitch fill
+    # on white) vanish under Otsu when dark heading text dominates. Detect
+    # anything whose colour differs from the page border colour.
+    border_rgb = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]]).astype(float)
+    bg_colour = np.median(border_rgb, axis=0)
+    dist = np.sqrt(((rgb.astype(float) - bg_colour) ** 2).sum(axis=2))
+    fill_mask = np.where(dist > 16, 255, 0).astype(np.uint8)
+    fill_mask = cv2.morphologyEx(fill_mask, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    fill_contours, _ = cv2.findContours(fill_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    contours.extend(fill_contours)
     seat_area = float(np.median([s["bbox"]["width"] * s["bbox"]["height"] for s in seats])) if seats else 900.0
     structures = []
     for contour in contours:
@@ -849,9 +874,131 @@ def _detect_structures(rgb: np.ndarray, seats: list[dict[str, Any]]) -> list[dic
         if inside > max(12, area / max(seat_area, 1) * 0.35):
             continue
         kind = "track_or_stage" if w > h * 1.6 or h > w * 1.6 else "structure_block"
-        structures.append({"kind": kind, "bbox": {"x": float(x), "y": float(y), "width": float(w), "height": float(h)},
+        bbox = {"x": float(x), "y": float(y), "width": float(w), "height": float(h)}
+        if any(abs(bbox["x"] - st["bbox"]["x"]) < 6 and abs(bbox["y"] - st["bbox"]["y"]) < 6
+               and abs(bbox["width"] - st["bbox"]["width"]) < 12
+               and abs(bbox["height"] - st["bbox"]["height"]) < 12 for st in structures):
+            continue
+        structures.append({"kind": kind, "bbox": bbox,
                            "confidence": 0.6, "source": "large_region_approximation"})
     return sorted(structures, key=lambda s: -(s["bbox"]["width"] * s["bbox"]["height"]))[:12]
+
+
+def _background_label(centre_label, heading, venue_type, filename, circular):
+    if centre_label:
+        return centre_label
+    hay = f"{heading or ''} {venue_type or ''} {filename or ''}".lower()
+    if re.search(r"race|track|circuit|grandstand|formula|f1", hay):
+        return "RACE TRACK"
+    if re.search(r"football|pitch", hay):
+        return "PITCH"
+    if re.search(r"theatre|theater|auditorium|stage", hay):
+        return "STAGE"
+    if re.search(r"screen|cinema", hay):
+        return "SCREEN"
+    if re.search(r"stadium", hay):
+        return "PITCH"
+    if re.search(r"court|arena", hay):
+        return "COURT"
+    return "TRACK / STAGE" if circular else None
+
+
+def _background_structure(seats, circular, structures, heading, venue_type, filename, centre_label=None):
+    """Primary background (track/pitch/stage) fitted to the input, not generic.
+
+    Ring layouts: prefer a detected large region sitting inside the inner
+    seat ring (its bbox is the drawn track/pitch in the plan); otherwise fit
+    an ellipse to the fitted inner-ring boundary, inset by seat size.
+    Row layouts: prefer a detected structure outside the seat rows (stage /
+    screen / track as drawn, above or below as in the input); otherwise, for
+    theatre/stage plans only, fit a stage rectangle to the seat extent.
+    """
+    if not seats:
+        return None
+    label = _background_label(centre_label, heading, venue_type, filename, bool(circular))
+    median_size = float(np.median([max(s["bbox"]["width"], s["bbox"]["height"]) for s in seats]))
+    xs = [s["centre"][0] for s in seats]; ys = [s["centre"][1] for s in seats]
+    if circular:
+        cx, cy = circular["centre"]
+        inner = circular.get("inner_ellipse") or {}
+        inner_rx = float(inner.get("rx") or max(xs) - cx)
+        inner_ry = float(inner.get("ry") or max(ys) - cy)
+        gap = median_size * 0.85
+        best = None
+        for st in structures or []:
+            b = st.get("bbox") or {}
+            if not b.get("width") or not b.get("height"):
+                continue
+            bcx, bcy = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+            # Drawn centre structure: centred on the bowl and inside the
+            # inner ring. Anything else is heading/legend/section art.
+            if abs(bcx - cx) > inner_rx * 0.45 or abs(bcy - cy) > inner_ry * 0.45:
+                continue
+            if b["width"] > inner_rx * 2.15 or b["height"] > inner_ry * 2.15:
+                continue
+            if b["width"] < inner_rx * 0.5 or b["height"] < inner_ry * 0.5:
+                continue
+            area = b["width"] * b["height"]
+            if best is None or area > best[0]:
+                best = (area, b, bcx, bcy)
+        if best:
+            _, b, bcx, bcy = best
+            rx = min(b["width"] / 2, max(median_size, inner_rx - gap * 0.4))
+            ry = min(b["height"] / 2, max(median_size, inner_ry - gap * 0.4))
+            # Keep the drawn centre only when it agrees with the bowl centre;
+            # otherwise the bowl centre wins so the background is not shifted.
+            ccx = bcx if abs(bcx - cx) <= inner_rx * 0.18 else cx
+            ccy = bcy if abs(bcy - cy) <= inner_ry * 0.18 else cy
+            source, confidence = "detected_structure_inner_fit", 0.78
+        else:
+            ccx, ccy = cx, cy
+            rx = max(median_size * 1.2, inner_rx - gap)
+            ry = max(median_size * 1.2, inner_ry - gap)
+            source, confidence = "inner_ring_ellipse_fit", 0.72
+        return {"kind": "centre_background", "shape": "ellipse", "label": label,
+                "centre": [round(float(ccx), 2), round(float(ccy), 2)],
+                "rx": round(float(rx), 2), "ry": round(float(ry), 2),
+                "bbox": {"x": round(float(ccx - rx), 2), "y": round(float(ccy - ry), 2),
+                         "width": round(float(rx * 2), 2), "height": round(float(ry * 2), 2)},
+                "aisle_angles_degrees": circular.get("aisle_angles_degrees", []),
+                "confidence": confidence, "source": source}
+    # Row layouts.
+    seat_w = max(xs) - min(xs); seat_cx = (min(xs) + max(xs)) / 2
+    best = None
+    for st in structures or []:
+        b = st.get("bbox") or {}
+        if not b.get("width") or not b.get("height"):
+            continue
+        above = b["y"] + b["height"] <= min(ys) + median_size * 0.6
+        below = b["y"] >= max(ys) - median_size * 0.6
+        if not (above or below):
+            continue
+        if b["width"] < seat_w * 0.3 or b["height"] > max(ys) - min(ys):
+            continue
+        bcx = b["x"] + b["width"] / 2
+        score = b["width"] * b["height"] / (1 + abs(bcx - seat_cx))
+        if best is None or score > best[0]:
+            best = (score, b)
+    if best:
+        b = best[1]
+        return {"kind": "centre_background", "shape": "rect",
+                "label": label or "STAGE",
+                "centre": [round(b["x"] + b["width"] / 2, 2), round(b["y"] + b["height"] / 2, 2)],
+                "bbox": {k: round(float(b[k]), 2) for k in ("x", "y", "width", "height")},
+                "aisle_angles_degrees": [], "confidence": 0.72,
+                "source": "detected_structure_fit"}
+    if label in ("STAGE", "SCREEN"):
+        w = seat_w * 0.72
+        h = max(median_size * 1.35, (max(ys) - min(ys)) * 0.09)
+        x = seat_cx - w / 2
+        y = min(ys) - h - median_size * 0.9
+        return {"kind": "centre_background", "shape": "rect", "label": label,
+                "centre": [round(seat_cx, 2), round(y + h / 2, 2)],
+                "bbox": {"x": round(x, 2), "y": round(y, 2),
+                         "width": round(w, 2), "height": round(h, 2)},
+                "aisle_angles_degrees": [], "confidence": 0.62,
+                "source": "seat_extent_stage_fit"}
+    return None
 
 
 def _exclude_text_region_seats(seats, heading_bbox, words):
@@ -1074,6 +1221,13 @@ def build_recognised_layout(
             _assign_sections(seats, width, height)
         _assign_text(seats, extraction, render_scale, width, height)
     seats = _assign_serials(seats, bool(circular))
+    structures = _detect_structures(rgb, seats)
+    background = _background_structure(
+        seats, circular, structures, heading, text_info["venue_type"],
+        original_filename, text_info.get("centre_label"))
+    if background:
+        structures = [background] + [st for st in structures
+                                     if st.get("bbox") != background.get("bbox")]
     is_stadium = bool(circular) and (
         text_info["venue_type"] == "stadium"
         or "stadium" in original_filename.lower()
@@ -1102,7 +1256,8 @@ def build_recognised_layout(
         "section_count": sections,
         "review_count": sum(1 for s in seats if s["review_status"] == "needs_review"),
         "seats": seats,
-        "structures": _detect_structures(rgb, seats),
+        "structures": structures,
+        "background": background,
         "seating_extent": seating_extent,
         "diagnostics": {
             **diagnostics,
@@ -1121,6 +1276,9 @@ def build_recognised_layout(
             "inner_hole_ratio": circular["inner_hole_ratio"] if circular else None,
             "bowl_axis_ratio": circular["axis_ratio"] if circular else None,
             "bowl_tier_count": circular["bowl_tier_count"] if circular else None,
+            "background_source": background["source"] if background else None,
+            "background_label": background["label"] if background else None,
+            "aisle_angles_degrees": background["aisle_angles_degrees"] if background else [],
             "orientation_degrees_applied": orientation_degrees,
             "orientation_scores": orientation_scores,
         },

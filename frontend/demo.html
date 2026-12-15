@@ -153,7 +153,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 .section-label{text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:#fff;stroke-width:3px}
 .seat-serial{fill:#fff;font-weight:900;text-anchor:middle;dominant-baseline:middle;pointer-events:none;paint-order:stroke;stroke:rgba(4,16,31,.55);stroke-width:2px}
 .seat-serial.below{fill:#31597c;stroke:#fff}
-.centre-stage{fill:#e8eef4;stroke:#b6c6d6;stroke-width:2;pointer-events:none}
+.centre-stage{fill:#e8eef4;fill-opacity:.62;stroke:#b6c6d6;stroke-opacity:.8;stroke-width:2;pointer-events:none}
 .centre-label{fill:#5b7186;font-weight:900;letter-spacing:.14em;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
 .row-guide{stroke:#dbe7f2}
 .customer-seat{stroke-width:1.1}
@@ -429,7 +429,10 @@ function seatBounds(seats){let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-
 function medianSeatSize(seats){const sizes=seats.map(s=>Math.min(s.bbox.width,s.bbox.height)).filter(v=>v>0).sort((a,b)=>a-b);return sizes.length?sizes[Math.floor(sizes.length/2)]:20}
 function fittedSeatViewBox(svg,seats){const b=seatBounds(seats);if(!b)return null;
  const pad=Math.max(medianSeatSize(seats)*1.75,Math.max(b.width,b.height)*0.035);
- const x=b.minX-pad,y=b.minY-pad,w=b.width+pad*2,h=b.height+pad*2;
+ const bg=backgroundExtent(seats);
+ const minX=Math.min(b.minX,bg?bg.minX:b.minX),minY=Math.min(b.minY,bg?bg.minY:b.minY);
+ const maxX=Math.max(b.maxX,bg?bg.maxX:b.maxX),maxY=Math.max(b.maxY,bg?bg.maxY:b.maxY);
+ const x=minX-pad,y=minY-pad,w=(maxX-minX)+pad*2,h=(maxY-minY)+pad*2;
  svg.setAttribute('viewBox',`${x} ${y} ${w} ${h}`);svg.setAttribute('preserveAspectRatio','xMidYMid meet');
  svg.style.aspectRatio=`${w} / ${h}`;return{...b,pad,viewWidth:w,viewHeight:h}}
 function isRingSeats(seats){return seats.some(s=>s.ring_index!=null)}
@@ -446,22 +449,52 @@ function seatSerialLabel(s,large=false,below=false){const code=s.serial_code||s.
  const y=below?c[1]+h*0.82:c[1];
  const tw=Math.min(w*1.25,String(code).length*fs*0.62+6),th=fs*1.25;
  return `<g class="seat-serial-wrap" transform="translate(${c[0]} ${y})"><rect x="${(-tw/2).toFixed(1)}" y="${(-th/2).toFixed(1)}" width="${tw.toFixed(1)}" height="${th.toFixed(1)}" rx="${(th/2).toFixed(1)}" fill="rgba(4,16,31,.55)" pointer-events="none"/><text class="seat-serial${below?' below':''}" x="0" y="0" font-size="${fs.toFixed(1)}">${esc(code)}</text></g>`}
-function centreStageLabel(){const l=state.layout||{};
+function layoutBackground(){return state.layout?.background||state.backgroundHint||
+ (state.layout?.structures||[]).find(st=>st.kind==='centre_background')||null}
+function centreStageLabel(){const bg=layoutBackground();if(bg?.label)return bg.label;
+ const l=state.layout||{};
  const hay=`${l.heading||''} ${l.venue_type||''} ${state.centreLabelHint||''}`.toLowerCase();
  if(/race|track|circuit|grandstand|formula/.test(hay))return'RACE TRACK';
  if(/theatre|theater|stage|screen|auditorium|cinema/.test(hay))return'STAGE';
  if(/football|pitch|stadium/.test(hay))return'PITCH';
  return'TRACK / STAGE'}
-function centreStage(seats){if(!isRingSeats(seats))return'';
- const b=seatBounds(seats);if(!b)return'';
- const unit=medianSeatSize(seats),cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2;
- const rings=new Set(seats.map(s=>s.ring_index??s.row_index)).size;
- const aspect=Math.min(2.2,Math.max(0.55,(b.width-unit)/Math.max(1,b.height-unit)));
- const outerRx=Math.max(unit,b.width/2-unit*0.65);
- const innerRx=Math.max(unit*1.2,outerRx-(rings-1)*unit*1.55);
- const rx=Math.max(unit*1.3,innerRx-unit*1.0),ry=Math.max(unit*0.95,rx/aspect);
- const label=centreStageLabel(),fs=Math.max(10,Math.min(unit*0.85,rx*0.34));
- return `<ellipse class="centre-stage" cx="${cx}" cy="${cy}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}"/><text class="centre-label" x="${cx}" y="${cy}" font-size="${fs.toFixed(1)}">${esc(label)}</text>`}
+function backgroundExtent(seats){if(!seats?.length||isRingSeats(seats))return null;
+ const bg=layoutBackground(),label=centreStageLabel();
+ if(bg?.shape!=='rect'&&label!=='STAGE'&&label!=='SCREEN')return null;
+ const b=seatBounds(seats),unit=medianSeatSize(seats);
+ if(bg?.bbox)return{minX:bg.bbox.x,minY:bg.bbox.y,maxX:bg.bbox.x+bg.bbox.width,maxY:bg.bbox.y+bg.bbox.height};
+ return{minX:b.minX+b.width*0.14,minY:b.minY-unit*2.7,maxX:b.maxX-b.width*0.14,maxY:b.minY-unit*0.9}}
+function centreStage(seats){const b=seatBounds(seats);if(!b)return'';
+ const unit=medianSeatSize(seats),label=centreStageLabel(),bg=layoutBackground();
+ if(isRingSeats(seats)){
+  /* Fit to the displayed inner ring boundary; the recognised background
+     supplies the drawn aspect (oval/circle as in the input), so a tall
+     centre stays tall and a wide oval stays wide. Seats draw on top. */
+  const cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2;
+  const minRing=Math.min(...seats.map(s=>s.ring_index??s.row_index??1));
+  const inner=seats.filter(s=>(s.ring_index??s.row_index??1)===minRing);
+  const pts=(inner.length>=6?inner:seats).map(seatCentre);
+  const fitRx=Math.sqrt(2*pts.reduce((a,p)=>a+(p[0]-cx)**2,0)/pts.length);
+  const fitRy=Math.sqrt(2*pts.reduce((a,p)=>a+(p[1]-cy)**2,0)/pts.length);
+  const aspect=(bg?.shape==='ellipse'&&bg.rx&&bg.ry)?Math.min(2.4,Math.max(0.42,bg.rx/bg.ry))
+    :Math.min(2.2,Math.max(0.55,fitRx/Math.max(1,fitRy)));
+  const gap=unit*0.95;
+  const rx=Math.max(unit*1.2,Math.min(fitRx-gap,(fitRy-gap)*aspect));
+  const ry=Math.max(unit*0.95,rx/aspect);
+  const fs=Math.max(10,Math.min(unit*0.85,rx*0.34,ry*0.5));
+  return `<ellipse class="centre-stage" cx="${cx}" cy="${cy}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}"/><text class="centre-label" x="${cx}" y="${cy}" font-size="${fs.toFixed(1)}">${esc(label)}</text>`}
+ /* Row layouts: stage/screen/track rectangle as drawn in the input
+    (above or below the rows, never inverted), else fitted to seat extent. */
+ if(bg?.shape!=='rect'&&label!=='STAGE'&&label!=='SCREEN')return'';
+ let x,y,w,h;
+ if(bg?.bbox){({x,y,width:w,height:h}=bg.bbox);
+  w=Math.min(w,b.width*1.02);x=Math.max(b.minX-unit*0.4,Math.min(x,b.maxX-w+unit*0.4));
+  if(y+h<=b.minY+unit*0.6)y=Math.min(y,b.minY-h-unit*0.35);
+  else if(y>=b.maxY-unit*0.6)y=Math.max(y,b.maxY+unit*0.35);
+  else y=b.minY-h-unit*0.55;
+ }else{w=b.width*0.72;h=unit*1.45;x=(b.minX+b.maxX)/2-w/2;y=b.minY-h-unit*0.9}
+ const fs=Math.max(10,Math.min(unit*0.8,h*0.52,w/Math.max(6,label.length*0.95)));
+ return `<rect class="centre-stage" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(unit*0.28).toFixed(1)}"/><text class="centre-label" x="${(x+w/2).toFixed(1)}" y="${(y+h/2).toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(label)}</text>`}
 function sectionPanels(seats){const groups=new Map();
  seats.forEach(s=>{const key=s.section_id||s.section_name||'Section';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s)});
  if(!groups.size)return'';
@@ -550,13 +583,26 @@ function cleanLayoutSeats(seats,ringLayout){
    let gapI=0,gapMax=-1;
    angles.forEach((a,i)=>{const next=angles[(i+1)%angles.length]+(i===angles.length-1?2*Math.PI:0);
      if(next-a>gapMax){gapMax=next-a;gapI=i}});
-   const full=gapMax<Math.PI*0.85, start=angles[(gapI+1)%angles.length];
+   const full=gapMax<Math.PI*0.85;
+   const ordered=full?circ:circ.slice(gapI+1).concat(circ.slice(0,gapI+1));
+   const start=Math.atan2(seatCentre(ordered[0])[1]-cy,seatCentre(ordered[0])[0]-cx);
    const span=full?2*Math.PI:(2*Math.PI-gapMax);
-   const ordered=circ.slice(gapI+1).concat(circ.slice(0,gapI+1));
+   /* Preserve section/aisle gaps: cleaned spacing follows the input gap
+      proportions (smoothed), and absolute angles are kept so the layout
+      is never rotated or inverted against the uploaded plan. */
+   const gaps=ordered.map((s,i)=>{
+     if(i===ordered.length-1)return full?((angles[0]+2*Math.PI)-angles[angles.length-1]):0;
+     const a1=Math.atan2(seatCentre(s)[1]-cy,seatCentre(s)[0]-cx);
+     const a2=Math.atan2(seatCentre(ordered[i+1])[1]-cy,seatCentre(ordered[i+1])[0]-cx);
+     return (a2-a1+2*Math.PI)%(2*Math.PI)});
+   const medGap=[...gaps].filter(g=>g>0).sort((a,b2)=>a-b2)[Math.floor(gaps.filter(g=>g>0).length/2)]||span/Math.max(1,ordered.length);
+   const weights=gaps.map(g=>g>0?0.62+0.38*Math.min(3.2,Math.max(0.7,g/medGap)):0);
+   const totalW=weights.reduce((a,w)=>a+w,0)||1;
    /* serial order: clockwise from top, independent of aisle start */
    const serialOf=new Map(sorted.map((s,i)=>[s.seat_id,`R${ring}-${i+1}`]));
+   let acc=0;
    ordered.forEach((s,i)=>{
-     const a=full?start+span*i/ordered.length:(ordered.length>1?start+span*i/(ordered.length-1):start);
+     const a=start+span*acc/totalW;acc+=weights[i];
      out.push(cleanSeatCopy(s,cx+rx*Math.cos(a),cy+ry*Math.sin(a),unit,serialOf.get(s.seat_id)))})});
  }else{
   groups.forEach(group=>{
@@ -565,8 +611,12 @@ function cleanLayoutSeats(seats,ringLayout){
    const minX=Math.min(...pts.map(p=>p[0])),maxX=Math.max(...pts.map(p=>p[0]));
    const span=Math.max(maxX-minX,(sorted.length-1)*unit*1.5),midX=(minX+maxX)/2;
    const yAt=quadFitY(pts);
+   const dxs=sorted.map((s,i)=>i<sorted.length-1?Math.max(1,seatCentre(sorted[i+1])[0]-seatCentre(s)[0]):0);
+   const medDx=[...dxs].filter(v=>v>0).sort((a,b2)=>a-b2)[Math.floor(dxs.filter(v=>v>0).length/2)]||unit*1.5;
+   const weights=dxs.map(v=>v>0?0.62+0.38*Math.min(3.2,Math.max(0.7,v/medDx)):0);
+   const totalW=weights.reduce((a,w)=>a+w,0)||1;let acc=0;
    sorted.forEach((s,i)=>{
-     const x=sorted.length>1?midX-span/2+span*i/(sorted.length-1):midX;
+     const x=sorted.length>1?midX-span/2+span*acc/totalW:midX;acc+=weights[i];
      out.push(cleanSeatCopy(s,x,yAt(x),unit,`R${row}-${i+1}`))})});
  }
  return out}
@@ -1065,7 +1115,7 @@ async function loadPublicBooking(){
    serverApi('/api/v1/public/events/'+encodeURIComponent(publicBooking.slug)),
    serverApi('/api/v1/public/events/'+encodeURIComponent(publicBooking.slug)+'/ticket-categories'),
    serverApi('/api/v1/public/events/'+encodeURIComponent(publicBooking.slug)+'/seat-map')]);
-  publicBooking.seats=map.seats;publicBooking.coordinate=map.coordinate_space;state.centreLabelHint=event.title||'';
+  publicBooking.seats=map.seats;publicBooking.coordinate=map.coordinate_space;state.backgroundHint=map.background||null;state.centreLabelHint=event.title||'';
   $('publicEventTitle').textContent=event.landing_page?.title||event.title;
   $('publicEventMeta').textContent=[event.starts_at,event.venue?.name,event.venue?.city].filter(Boolean).join(' · ');
   $('publicCategories').innerHTML=cats.ticket_categories.map(c=>

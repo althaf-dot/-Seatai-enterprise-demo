@@ -218,3 +218,49 @@ def test_cardinal_quadrants_and_serial_clockwise_from_north():
     # R1-1 at the top (North), then clockwise East, South, West.
     assert [s["serial_code"] for s in ordered] == ["R1-1", "R1-2", "R1-3", "R1-4"]
     assert [s["angle_degrees"] for s in ordered] == [270, 0, 90, 180]
+
+
+def test_background_fitted_to_input_centre_and_stage():
+    import math
+    # Oval bowl with a tall drawn centre: background must match the input
+    # ellipse (tall), not a generic wide oval.
+    img = np.full((1200, 1600, 3), 255, dtype=np.uint8)
+    cv2.putText(img, "KOCHI ROUND STADIUM", (430, 80),
+                cv2.FONT_HERSHEY_SIMPLEX, 1.6, (10, 30, 70), 5)
+    cv2.ellipse(img, (800, 650), (210, 230), 0, 0, 360, (235, 242, 248), -1)
+    cv2.ellipse(img, (800, 650), (210, 230), 0, 0, 360, (150, 170, 190), 3)
+    for ring, count in enumerate([12, 16, 22]):
+        r = 300 + ring * 95
+        for j in range(count):
+            a = 2 * math.pi * j / count - math.pi / 2 + (0.12 if ring % 2 else 0)
+            x, y = int(800 + r * math.cos(a)), int(650 + r * math.sin(a))
+            cv2.rectangle(img, (x - 27, y - 20), (x + 27, y + 20), (0, 115, 200), -1)
+            cv2.rectangle(img, (x - 27, y - 20), (x + 27, y + 20), (20, 20, 20), 2)
+    layout = recognise(img, "round_race_stadium.png")
+    bg = layout["background"]
+    assert layout["seat_count"] == 50
+    assert bg["shape"] == "ellipse" and bg["label"] == "RACE TRACK"
+    assert bg["source"] == "detected_structure_inner_fit"
+    assert abs(bg["centre"][0] - 800) < 25 and abs(bg["centre"][1] - 650) < 25
+    assert bg["ry"] > bg["rx"]  # tall centre as drawn, not inverted/generic
+    assert abs(bg["rx"] - 210) < 35 and abs(bg["ry"] - 230) < 35
+    assert layout["structures"][0] is bg or layout["structures"][0]["kind"] == "centre_background"
+
+    # Rectangular theatre: stage rectangle fitted as drawn, above the rows.
+    img = np.full((1000, 1600, 3), 255, dtype=np.uint8)
+    cv2.putText(img, "GRAND THEATRE", (520, 80), cv2.FONT_HERSHEY_SIMPLEX, 1.8, (10, 30, 70), 5)
+    cv2.rectangle(img, (400, 140), (1200, 240), (225, 232, 240), -1)
+    cv2.rectangle(img, (400, 140), (1200, 240), (120, 140, 160), 3)
+    for r in range(6):
+        for c in range(12):
+            if c == 6:
+                continue
+            x, y = 300 + c * 85, 360 + r * 95
+            cv2.rectangle(img, (x, y), (x + 58, y + 50), (0, 115, 200), -1)
+    layout = recognise(img, "grand_theatre.png")
+    bg = layout["background"]
+    assert layout["layout_geometry"] == "rows"
+    assert bg["shape"] == "rect" and bg["label"] == "STAGE"
+    assert bg["source"] == "detected_structure_fit"
+    assert abs(bg["bbox"]["x"] - 400) < 30 and abs(bg["bbox"]["width"] - 800) < 60
+    assert bg["bbox"]["y"] + bg["bbox"]["height"] < min(s["centre"][1] for s in layout["seats"])

@@ -349,6 +349,7 @@ def create_foundation_router(db: Database) -> APIRouter:
                     "layout_version_id": version.id,
                     "coordinate_space": version.coordinate_space,
                     "layout_geometry": (version.geometry or {}).get("layout_geometry"),
+                    "background": (version.geometry or {}).get("background"),
                     "seats": seats}
 
     @router.post("/public/events/{slug}/registrations", status_code=201)
