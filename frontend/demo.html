@@ -32,6 +32,20 @@ main{padding:24px;min-width:0}.top{display:flex;justify-content:space-between;ga
 /* v6 refined public structure (original implementation; structural patterns only) */
 .site-header{max-width:1220px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:18px;padding:6px 0 18px}.site-nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.site-nav a{color:#dbeafe;text-decoration:none;font-weight:800}.basket-pill{border:1px solid var(--line);border-radius:999px;padding:9px 13px;background:rgba(56,189,248,.1);font-weight:900}.finder{max-width:1180px;margin:8px auto 24px;background:rgba(13,27,46,.96);border:1px solid var(--line);border-radius:22px;padding:18px}.finder-grid{display:grid;grid-template-columns:1fr 1fr 1fr auto auto;gap:10px;align-items:end}.category-grid{max-width:1180px;margin:24px auto;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.category-tile{min-height:150px;border-radius:22px;padding:20px;border:1px solid rgba(125,211,252,.3);background:linear-gradient(150deg,rgba(56,189,248,.22),rgba(129,140,248,.12));display:flex;flex-direction:column;justify-content:flex-end;gap:8px}.category-tile h3{margin:0}.category-tile button{align-self:flex-start}.upcoming{max-width:1180px;margin:24px auto}.event-row{display:grid;grid-template-columns:280px 1fr auto;gap:20px;align-items:center;background:rgba(13,27,46,.96);border:1px solid var(--line);border-radius:24px;padding:18px}.event-visual{min-height:170px;border-radius:18px;background:radial-gradient(circle at 50% 55%,transparent 0 34px,rgba(125,211,252,.75) 35px 38px,transparent 39px),radial-gradient(circle at 50% 55%,transparent 0 62px,rgba(167,139,250,.8) 63px 67px,transparent 68px),linear-gradient(145deg,#0f3557,#312e81);display:grid;place-items:center;font-weight:900}.date-badge{display:inline-flex;padding:7px 10px;border-radius:999px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.45);color:#a7f3d0;font-weight:900}.site-footer{max-width:1180px;margin:36px auto 0;border-top:1px solid var(--line);padding:26px 0 8px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;color:var(--muted)}.site-footer h4{color:white;margin:0 0 10px}.ticket-table{display:grid;gap:10px}.ticket-line{display:grid;grid-template-columns:54px 1.4fr .7fr .8fr auto;gap:14px;align-items:center;border:1px solid var(--line);background:#0a1930;border-radius:18px;padding:14px}.ticket-line.active{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.14)}.ticket-icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-weight:900;color:#04101f}.qty-stepper{display:flex;align-items:center;gap:8px}.qty-stepper button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:white;font-weight:900}.qty-stepper input{width:58px;text-align:center}.session-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.session-tab{padding:9px 13px;border-radius:999px;border:1px solid var(--line);background:#0a1930;color:var(--muted);font-weight:900}.session-tab.active{background:rgba(56,189,248,.18);color:white;border-color:var(--accent)}
 @media(max-width:900px){.finder-grid,.category-grid,.event-row,.site-footer{grid-template-columns:1fr}.ticket-line{grid-template-columns:48px 1fr}.ticket-line>*{min-width:0}}
+
+/* v7 simplified staged editor */
+.stage-nav{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin:16px 0}.stage-nav .btn{min-width:170px}
+.paste-zone{border:2px dashed rgba(125,211,252,.65);background:rgba(56,189,248,.09);border-radius:18px;padding:22px;text-align:center;margin:14px 0;outline:none}.paste-zone:focus,.paste-zone.drag{background:rgba(56,189,248,.2);border-color:var(--accent)}.paste-zone strong{font-size:20px}.paste-zone p{color:var(--muted);line-height:1.55}.kbd{display:inline-block;padding:2px 8px;border:1px solid var(--line);border-bottom-width:3px;border-radius:7px;background:#08172b;color:white;font-weight:900}
+.shape-grid,.theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:10px 0}.shape-btn,.theme-btn{padding:13px 9px;border-radius:14px;border:1px solid var(--line);background:#08172b;color:white;font-weight:900}.shape-btn small,.theme-btn small{display:block;color:var(--muted);font-weight:700;margin-top:4px}.shape-btn.active,.theme-btn.active{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.16)}.shape-icon{display:block;font-size:24px;line-height:1;margin-bottom:6px}.theme-swatch{display:flex;gap:4px;justify-content:center;margin-bottom:7px}.theme-swatch i{width:16px;height:16px;border-radius:50%;display:block}
+details.advanced{margin-top:16px}details.advanced>summary{cursor:pointer;font-weight:900;padding:4px 0}details.advanced .card{margin-top:10px}
+#builderView[data-stage="event"] #seatingKpis,#builderView[data-stage="event"] #seatingWorkspace,#builderView[data-stage="event"] #ticketBuilderPanel,#builderView[data-stage="event"] #publishPanel,#builderView[data-stage="event"] #outputStageBar,
+#builderView[data-stage="upload"] #eventBuilderPanel,#builderView[data-stage="upload"] #seatingKpis,#builderView[data-stage="upload"] #ticketBuilderPanel,#builderView[data-stage="upload"] #publishPanel,#builderView[data-stage="upload"] #outputStageBar,#builderView[data-stage="upload"] .design-only,
+#builderView[data-stage="output"] #eventBuilderPanel,#builderView[data-stage="output"] #ticketBuilderPanel,#builderView[data-stage="output"] #publishPanel,#builderView[data-stage="output"] #uploadStagePanel,#builderView[data-stage="output"] .design-only,
+#builderView[data-stage="design"] #eventBuilderPanel,#builderView[data-stage="design"] #ticketBuilderPanel,#builderView[data-stage="design"] #publishPanel,#builderView[data-stage="design"] #uploadStagePanel,#builderView[data-stage="design"] #outputStageBar,
+#builderView[data-stage="tickets"] #eventBuilderPanel,#builderView[data-stage="tickets"] #seatingKpis,#builderView[data-stage="tickets"] #seatingWorkspace,#builderView[data-stage="tickets"] #publishPanel,#builderView[data-stage="tickets"] #outputStageBar,
+#builderView[data-stage="publish"] #eventBuilderPanel,#builderView[data-stage="publish"] #seatingKpis,#builderView[data-stage="publish"] #seatingWorkspace,#builderView[data-stage="publish"] #ticketBuilderPanel,#builderView[data-stage="publish"] #outputStageBar{display:none!important}
+#builderView[data-stage="output"] #seatingWorkspace{grid-template-columns:1fr}#builderView[data-stage="output"] #seatingSidePanels{display:none}
+@media(max-width:640px){.shape-grid,.theme-grid{grid-template-columns:1fr}.stage-nav .btn{min-width:0;flex:1}}
 </style></head>
 <body>
 <section id="landingView" class="view active landing">
@@ -65,7 +79,7 @@ main{padding:24px;min-width:0}.top{display:flex;justify-content:space-between;ga
  <section class="card panel" style="margin-top:16px"><h3>3. Your details</h3><div class="grid3"><div class="field"><label>Full name</label><input id="customerName" placeholder="Your name"></div><div class="field"><label>Email</label><input id="customerEmail" type="email" placeholder="you@example.com"></div><div class="field"><label>Phone</label><input id="customerPhone" placeholder="Phone number"></div></div>
  <div class="summary" id="customerSummary"></div><button class="btn primary full" id="confirmRegistrationBtn" style="margin-top:14px">Confirm Registration</button><div id="registrationSuccess" style="margin-top:14px"></div></section>
 </div></section>
-<div class="app view" id="builderView">
+<div class="app view" id="builderView" data-stage="event">
 <aside><div class="brand"><div class="logo">SA</div><div><h1>SeatAI</h1><p>Upload · Recognise · Plan</p></div></div>
 <span class="badge">● Working demo · no dummy layout</span>
 <div class="side-card"><h3>How it works</h3><ol><li>Upload PDF, PNG, JPG or WebP seating plan.</li><li>SeatAI reads the actual file geometry and embedded PDF text.</li><li>Recognised seats appear at their source positions.</li><li>Select single, row, alternate-row, odd/even or gap patterns.</li><li>Assign Platinum, Premium, Standard or custom tiers/prices.</li></ol></div>
@@ -75,11 +89,13 @@ main{padding:24px;min-width:0}.top{display:flex;justify-content:space-between;ga
 <div class="top"><div><h2 id="venueTitle">Upload a seating plan</h2><p id="venueSubtitle">The layout and seats will be recognised from your uploaded PDF/image — no predefined or dummy seating layout is used.</p></div>
 <div class="actions"><button class="btn" id="exportJsonBtn" disabled>Export JSON</button><button class="btn" id="exportCsvBtn" disabled>Export CSV</button><button class="btn primary" id="uploadTopBtn">Upload Plan</button></div></div>
 
-<div class="steps" id="builderSteps">
+<div class="steps" id="builderSteps" aria-label="Builder stages">
 <button class="step active" data-step="event">1. Event Builder</button>
-<button class="step" data-step="seating">2. Seating Setup & Selector</button>
-<button class="step" data-step="tickets">3. Ticket Builder</button>
-<button class="step" data-step="publish">4. Publish & Preview</button>
+<button class="step" data-step="upload">2. Upload Plan</button>
+<button class="step" data-step="output">3. Recognised Output</button>
+<button class="step" data-step="design">4. Seating Design</button>
+<button class="step" data-step="tickets">5. Ticket Builder</button>
+<button class="step" data-step="publish">6. Publish & Preview</button>
 <button class="btn" id="builderLandingBtn" style="margin-left:auto">Customer Landing Page</button></div>
 <section class="card panel" id="eventBuilderPanel" style="margin-bottom:16px"><h3>1. Event Builder</h3><p>Complete the event first. These details become the customer landing page.</p>
 <div class="builder-grid"><div>
@@ -90,21 +106,27 @@ main{padding:24px;min-width:0}.top{display:flex;justify-content:space-between;ga
 <div class="field"><label>Event description</label><input id="eventDescription" value="A live stadium event with reserved seating across Platinum, Premium and Standard tiers."></div>
 <div class="notice" id="eventBuilderStatus">Event details are ready to save.</div></div></div>
 <button class="btn primary" id="saveEventBtn">Save Event & Continue to Seating Setup →</button></section>
-<section class="kpis" id="seatingSetupStart">
+<section class="kpis" id="seatingKpis">
 <div class="kpi"><span>Recognised seats</span><strong id="kTotal">0</strong><small id="kSource">Waiting for upload</small></div>
 <div class="kpi"><span>Rows</span><strong id="kRows">0</strong><small>Inferred from geometry</small></div>
 <div class="kpi"><span>Sections</span><strong id="kSections">0</strong><small>Spatial groups</small></div>
 <div class="kpi"><span>Selected</span><strong id="kSelected" style="color:var(--accent)">0</strong><small id="kValue">₹0 selected value</small></div>
 <div class="kpi"><span>Review queue</span><strong id="kReview" style="color:var(--warn)">0</strong><small>Low-score seats</small></div></section>
-<div class="workspace">
+<section class="card panel" id="outputStageBar" style="margin-bottom:16px"><h3>3. Recognised Output</h3><p id="outputSummary">Upload a plan first — the recognised seats will be shown over your original file here.</p>
+<div class="toolbar"><button class="btn" id="outputRotate90Btn">↻ Rotate 90° &amp; re-recognise</button><button class="btn" id="outputFlip180Btn">⇅ Flip 180° &amp; re-recognise</button><button class="btn" id="outputLabelsBtn">Labels</button><button class="btn" id="outputReviewBtn">Review Only</button></div>
+<div class="stage-nav"><button class="btn" id="outputBackBtn">← Back to Upload</button><button class="btn primary" id="outputContinueBtn">Looks right — Continue to Seating Design →</button></div></section>
+<div class="workspace" id="seatingWorkspace">
 <section class="card"><div class="card-head"><div><h3 id="mapTitle">Recognised layout</h3><p id="mapSubtitle">Upload a plan to begin</p></div>
 <div class="toolbar"><button class="chip active" id="overlayBtn">Source + Seats</button><button class="chip" id="cleanBtn">Clean Layout</button><button class="chip" id="labelsBtn">Labels</button><button class="chip" id="reviewOnlyBtn">Review Only</button></div></div>
 <div class="map-wrap" id="mapWrap"><svg id="seatMap" viewBox="0 0 1100 700" aria-label="Recognised seating layout"><g id="mapViewport"></g></svg>
-<div class="empty" id="emptyState"><div class="empty-box"><h3>Drop your seating plan here</h3><p>PDF, PNG, JPG/JPEG or WebP. SeatAI will read the uploaded file, recognise repeated seat symbols, reconstruct rows/sections and place editable seats over the original plan.</p><button class="btn primary" id="chooseBtn">Choose PDF / Image</button><p style="font-size:12px">You can also paste an image with Ctrl+V.</p></div></div></div>
+<div class="empty" id="emptyState"><div class="empty-box"><h3>Drop your seating plan here</h3><p>PDF, PNG, JPG/JPEG or WebP. SeatAI will read the uploaded file, recognise repeated seat symbols, reconstruct rows/sections and place editable seats over the original plan.</p><button class="btn primary" id="chooseBtn">Choose PDF / Image</button> <button class="btn" id="pasteBtnEmpty">📋 Paste Screenshot</button><p>Or press <span class="kbd">Ctrl</span> + <span class="kbd">V</span> to paste a screenshot directly.</p></div></div></div>
 <div class="legend"><span><i class="dot" style="background:#f59e0b"></i>Platinum</span><span><i class="dot" style="background:#a78bfa"></i>Premium</span><span><i class="dot" style="background:#38bdf8"></i>Standard</span><span><i class="dot" style="background:#34d399"></i>Economy / selected</span><span><i class="dot" style="background:#fb7185"></i>Blocked</span><span style="margin-left:auto">Drag to pan · scroll to zoom · Shift-click multi-select</span></div></section>
-<div>
-<section class="card panel"><h3>2A. Seating Setup — Upload & Analyse</h3><p>Recognition runs on the actual uploaded file through the SeatAI backend.</p>
+<div id="seatingSidePanels">
+<section class="card panel" id="uploadStagePanel"><h3>2. Upload Plan</h3> Seating Setup — Upload & Analyse</h3><p>Recognition runs on the actual uploaded file through the SeatAI backend.</p>
 <input class="hidden" type="file" id="fileInput" accept=".pdf,image/png,image/jpeg,image/webp">
+<div class="paste-zone" id="pasteDropZone" tabindex="0" role="button" aria-label="Upload, drop or paste a seating plan"><strong>Drop, choose, or paste your plan</strong>
+<p>Press <span class="kbd">Ctrl</span> + <span class="kbd">V</span> anywhere in the builder to paste a screenshot, or use the paste button. PDF, JPG/JPEG, PNG and WebP are decoded by the SeatAI backend.</p>
+<div class="grid2"><button class="btn primary" id="pasteBtn" type="button">📋 Paste Screenshot / Image</button><button class="btn" id="chooseBtn2" type="button">Choose PDF / Image</button></div></div>
 <div class="grid2"><div class="field"><label>PDF page</label><input type="number" id="pageNumber" value="1" min="1"></div><div class="field"><label>Render DPI</label><select id="dpi"><option>200</option><option selected>300</option><option>400</option></select></div></div>
 <button class="btn primary full" id="uploadBtn">Upload PDF / Image</button>
 <div class="grid2" style="margin-top:10px"><button class="btn" id="rotate90Btn" disabled>↻ Rotate 90° &amp; re-recognise</button><button class="btn" id="rotate180Btn" disabled>⇅ Flip 180° &amp; re-recognise</button></div>
@@ -112,7 +134,18 @@ main{padding:24px;min-width:0}.top{display:flex;justify-content:space-between;ga
 <div class="notice" id="uploadStatus">Waiting for a seating plan.</div><div class="progress"><div id="progressBar"></div></div>
 <div class="field"><label>Venue heading</label><input id="headingInput" placeholder="Recognised heading will appear here"></div></section>
 
-<section class="card panel" style="margin-top:16px"><h3>2B. Seating Selector — Pattern Selection</h3><p>Select recognised seats by row, alternate rows, odd/even position or a custom gap pattern.</p>
+<section class="card panel design-only" id="designStagePanel"><h3>4. Seating Design — Arrange & Style</h3><p>This is the clean designed layout customers will see. Seats stay exactly where they were recognised; only the seat shape and theme change.</p>
+<div class="field"><label>Seat shape</label><div class="shape-grid" id="seatShapeGrid">
+<button class="shape-btn" data-seat-shape="traditional"><span class="shape-icon">🪑</span>Traditional Seat<small>Classic chair symbol</small></button>
+<button class="shape-btn active" data-seat-shape="polygon"><span class="shape-icon">⬟</span>Polygon<small>Recommended · recognised shape</small></button>
+<button class="shape-btn" data-seat-shape="round"><span class="shape-icon">●</span>Round<small>Circle symbol</small></button></div></div>
+<div class="field"><label>Theme / design</label><div class="theme-grid" id="seatThemeGrid">
+<button class="theme-btn active" data-seat-theme="midnight"><span class="theme-swatch"><i style="background:#f59e0b"></i><i style="background:#a78bfa"></i><i style="background:#38bdf8"></i></span>Midnight<small>Dark stage</small></button>
+<button class="theme-btn" data-seat-theme="classic"><span class="theme-swatch"><i style="background:#b45309"></i><i style="background:#6d28d9"></i><i style="background:#0369a1"></i></span>Classic Light<small>Bright hall</small></button>
+<button class="theme-btn" data-seat-theme="royal"><span class="theme-swatch"><i style="background:#facc15"></i><i style="background:#e879f9"></i><i style="background:#22d3ee"></i></span>Royal Gold<small>Premium event</small></button></div></div>
+<div class="stage-nav"><button class="btn" id="designBackBtn">← Back to Output</button></div><div id="finaliseSlot"></div></section>
+
+<section class="card panel design-only" style="margin-top:16px"><h3>Pattern Selection</h3><p>Select recognised seats by row, alternate rows, odd/even position or a custom gap pattern.</p>
 <div class="field"><label>Scope</label><select id="scopeSelect"><option value="all">All recognised seats</option><option value="section">Selected seat’s section</option><option value="row">Selected seat’s row</option></select></div>
 <div class="field"><label>Pattern</label><select id="patternSelect">
 <option value="row">Entire row of selected seat</option><option value="alternate_odd_rows">Alternate rows — odd rows</option><option value="alternate_even_rows">Alternate rows — even rows</option>
@@ -123,39 +156,49 @@ main{padding:24px;min-width:0}.top{display:flex;justify-content:space-between;ga
 <div class="grid2"><button class="btn primary" id="applyPatternBtn">Select Pattern</button><button class="btn" id="clearSelectionBtn">Clear Selection</button></div>
 <p id="selectionSummary">No seats selected.</p><div class="selection-list" id="selectionList"></div></section>
 
-<section class="card panel" style="margin-top:16px"><h3>2C. Tier Priority & Ticket Price</h3><p>Apply a tier to the current selection. Prices are editable.</p>
+<section class="card panel design-only" style="margin-top:16px"><h3>Tier Priority & Ticket Price</h3><p>Apply a tier to the current selection. Prices are editable.</p>
 <div class="tiers" id="tierButtons"></div>
 <div class="grid2"><div class="field"><label>Tier name</label><input id="tierName" value="Premium"></div><div class="field"><label>Price ₹</label><input type="number" id="tierPrice" value="1999" min="0"></div></div>
 <div class="field"><label>Seat status</label><select id="statusSelect"><option value="available">Available</option><option value="reserved">Reserved</option><option value="occupied">Occupied</option><option value="blocked">Blocked</option></select></div>
 <button class="btn primary full" id="applyTierBtn">Apply Tier / Price / Status</button>
 <div class="bars" id="tierBars"></div></section>
 
-<section class="card panel" style="margin-top:16px"><h3>2D. Correct & Finalise Layout</h3><p>Select one seat to edit its label, row or section. Add a missed seat or delete a false detection.</p>
+<details class="advanced design-only" id="advancedEditor"><summary>Advanced — correct seats & diagnostics</summary><section class="card panel"><h3>Correct Seats</h3><p>Select one seat to edit its label, row or section. Add a missed seat or delete a false detection.</p>
 <div class="grid3"><div class="field"><label>Label</label><input id="editLabel" placeholder="Unknown"></div><div class="field"><label>Row</label><input id="editRow" type="number" min="1"></div><div class="field"><label>Section</label><input id="editSection"></div></div>
 <div class="grid2"><button class="btn" id="saveSeatBtn">Save Correction</button><button class="btn danger" id="deleteSeatBtn">Delete Selected</button></div>
 <div class="grid2" style="margin-top:10px"><button class="btn" id="addSeatBtn">Add Missed Seat</button><button class="btn" id="nextReviewBtn">Next Review Seat</button></div>
-<div class="notice warn" id="diagnostics">Diagnostics will appear after recognition.</div></section>
+<div class="notice warn" id="diagnostics">Diagnostics will appear after recognition.</div></section></details>
 </div></div>
-<section class="card panel" id="ticketBuilderPanel" style="margin-top:16px"><h3>3. Ticket Builder</h3><p>After seating is finalised and tier prices are set, create ticket types and decide who each ticket is for. Each ticket maps to one seating tier; availability is calculated from assigned available seats.</p>
+<section class="card panel" id="ticketBuilderPanel" style="margin-top:16px"><h3>5. Ticket Builder</h3><p>After seating is finalised and tier prices are set, create ticket types and decide who each ticket is for. Each ticket maps to one seating tier; availability is calculated from assigned available seats.</p>
 <div id="ticketRows"></div><div class="grid2"><button class="btn" id="addTicketBtn">+ Add Ticket Type</button><button class="btn" id="refreshTicketsBtn">Refresh Availability</button></div>
-<div class="notice" id="ticketBuilderStatus">Finalise seating first, then build tickets.</div></section>
-<section class="card panel" id="publishPanel" style="margin-top:16px"><h3>4. Publish & Preview</h3><p>Publish the event to the customer landing page. Customers can open the event, register, choose a ticket type and select seats.</p>
-<div class="summary" id="publishSummary"></div><div class="grid2" style="margin-top:14px"><button class="btn primary" id="publishEventBtn">Publish Event</button><button class="btn" id="previewCustomerBtn">Preview Customer Page</button></div></section>
+<div class="notice" id="ticketBuilderStatus">Finalise seating first, then build tickets.</div><div class="stage-nav"><button class="btn" id="ticketsBackBtn">← Back to Seating Design</button><button class="btn primary" id="ticketsContinueBtn">Continue to Publish →</button></div></section>
+<section class="card panel" id="publishPanel" style="margin-top:16px"><h3>6. Publish & Preview</h3><p>Publish the event to the customer landing page. Customers can open the event, register, choose a ticket type and select seats.</p>
+<div class="summary" id="publishSummary"></div><div class="grid2" style="margin-top:14px"><button class="btn primary" id="publishEventBtn">Publish Event</button><button class="btn" id="previewCustomerBtn">Preview Customer Page</button></div><div class="stage-nav"><button class="btn" id="publishBackBtn">← Back to Ticket Builder</button></div></section>
 </main></div><div class="toast" id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
 const tiers={Platinum:{price:2999,color:'#f59e0b'},Premium:{price:1999,color:'#a78bfa'},Standard:{price:999,color:'#38bdf8'},Economy:{price:599,color:'#34d399'},VIP:{price:3999,color:'#f472b6'}};
-const state={lastFile:null,layout:null,result:null,seats:[],selected:new Set(),sourceImage:null,view:{x:0,y:0,k:1},showSource:true,showLabels:false,reviewOnly:false,addMode:false,activeTier:'Premium'};
+const state={lastFile:null,layout:null,result:null,seats:[],selected:new Set(),sourceImage:null,view:{x:0,y:0,k:1},showSource:true,showLabels:false,reviewOnly:false,addMode:false,activeTier:'Premium',seatShape:'polygon',seatTheme:'midnight'};
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)}
 function money(v){return '₹'+Number(v||0).toLocaleString('en-IN')}
-function seatColor(s){if(state.selected.has(s.seat_id))return '#34d399';if(s.status==='blocked')return '#fb7185';if(s.status==='occupied')return '#64748b';if(s.status==='reserved')return '#fbbf24';return tiers[s.tier]?.color||'#38bdf8'}
-function renderTierButtons(){$('tierButtons').innerHTML=Object.entries(tiers).map(([name,t])=>`<button class="tier-btn ${state.activeTier===name?'active':''}" data-tier="${name}"><span style="color:${t.color}">●</span> ${name}<small>${money(t.price)}</small></button>`).join('');document.querySelectorAll('.tier-btn').forEach(b=>b.onclick=()=>{state.activeTier=b.dataset.tier;$('tierName').value=b.dataset.tier;$('tierPrice').value=tiers[b.dataset.tier].price;renderTierButtons()})}
+const seatThemes={midnight:{bg:'#0a1930',cleanBg:'#f8fafc',colors:{Platinum:'#f59e0b',Premium:'#a78bfa',Standard:'#38bdf8',Economy:'#34d399',VIP:'#f472b6'}},
+classic:{bg:'#e2e8f0',cleanBg:'#ffffff',colors:{Platinum:'#b45309',Premium:'#6d28d9',Standard:'#0369a1',Economy:'#047857',VIP:'#be185d'}},
+royal:{bg:'#1c1033',cleanBg:'#fff7ed',colors:{Platinum:'#facc15',Premium:'#e879f9',Standard:'#22d3ee',Economy:'#4ade80',VIP:'#fb7185'}}};
+function themeColor(tier){return seatThemes[state.seatTheme]?.colors[tier]||tiers[tier]?.color||'#38bdf8'}
+function seatColor(s){if(state.selected.has(s.seat_id))return '#34d399';if(s.status==='blocked')return '#fb7185';if(s.status==='occupied')return '#64748b';if(s.status==='reserved')return '#fbbf24';return themeColor(s.tier)}
+function seatPoints(s){return (s.polygon&&s.polygon.length>=3?s.polygon:[[s.bbox.x,s.bbox.y],[s.bbox.x+s.bbox.width,s.bbox.y],[s.bbox.x+s.bbox.width,s.bbox.y+s.bbox.height],[s.bbox.x,s.bbox.y+s.bbox.height]]).map(p=>p.join(',')).join(' ')}
+function traditionalPath(s){const{x,y,width:w,height:h}=s.bbox,r=Math.min(w,h)*.22;return `M ${x+r} ${y} H ${x+w-r} Q ${x+w} ${y} ${x+w} ${y+r} V ${y+h*.58} H ${x+w*.82} V ${y+h-r} Q ${x+w*.82} ${y+h} ${x+w*.82-r} ${y+h} H ${x+w*.18+r} Q ${x+w*.18} ${y+h} ${x+w*.18} ${y+h-r} V ${y+h*.58} H ${x} V ${y+r} Q ${x} ${y} ${x+r} ${y} Z`}
+function seatShapeElement(s,cls,fill,title,useOriginal=false){const shape=useOriginal?'polygon':state.seatShape;
+ if(shape==='round'){const r=Math.max(2,Math.min(s.bbox.width,s.bbox.height)/2);return `<circle class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" cx="${s.centre[0]}" cy="${s.centre[1]}" r="${r}" fill="${fill}"><title>${title}</title></circle>`}
+ if(shape==='traditional')return `<path class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" d="${traditionalPath(s)}" fill="${fill}"><title>${title}</title></path>`;
+ return `<polygon class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" points="${seatPoints(s)}" fill="${fill}"><title>${title}</title></polygon>`}
+function renderTierButtons(){$('tierButtons').innerHTML=Object.entries(tiers).map(([name,t])=>`<button class="tier-btn ${state.activeTier===name?'active':''}" data-tier="${name}"><span style="color:${themeColor(name)}">●</span> ${name}<small>${money(t.price)}</small></button>`).join('');document.querySelectorAll('.tier-btn').forEach(b=>b.onclick=()=>{state.activeTier=b.dataset.tier;$('tierName').value=b.dataset.tier;$('tierPrice').value=tiers[b.dataset.tier].price;renderTierButtons()})}
 function fitView(){if(!state.layout)return;const w=state.layout.coordinate_space.width,h=state.layout.coordinate_space.height;const k=Math.min(1060/w,660/h);state.view={x:(1100-w*k)/2,y:(700-h*k)/2,k}}
 function render(){const vp=$('mapViewport');vp.setAttribute('transform',`translate(${state.view.x} ${state.view.y}) scale(${state.view.k})`);if(!state.layout){vp.innerHTML='';return}
- const w=state.layout.coordinate_space.width,h=state.layout.coordinate_space.height;let html=`<rect x="0" y="0" width="${w}" height="${h}" fill="#f8fafc"/>`;
+ const w=state.layout.coordinate_space.width,h=state.layout.coordinate_space.height;let html=`<rect x="0" y="0" width="${w}" height="${h}" fill="${state.showSource?'#f8fafc':(seatThemes[state.seatTheme]?.cleanBg||'#f8fafc')}"/>`;
  if(state.showSource&&state.sourceImage)html+=`<image href="${state.sourceImage}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
- html+=state.seats.map(s=>{const dim=state.reviewOnly&&s.review_status!=='needs_review';const points=(s.polygon&&s.polygon.length>=3?s.polygon:[[s.bbox.x,s.bbox.y],[s.bbox.x+s.bbox.width,s.bbox.y],[s.bbox.x+s.bbox.width,s.bbox.y+s.bbox.height],[s.bbox.x,s.bbox.y+s.bbox.height]]).map(p=>p.join(',')).join(' ');
- return `<g><polygon class="seat ${state.selected.has(s.seat_id)?'selected':''} ${s.review_status==='needs_review'?'review':''} ${dim?'dim':''}" data-id="${s.seat_id}" points="${points}" fill="${seatColor(s)}"><title>${s.section_name} · ${s.display_code} · Row ${s.row_index}, position ${s.position_in_row} · ${s.tier} ${money(s.price)} · score ${Math.round(s.recognition_score*100)}%</title></polygon>${state.showLabels?`<text class="seat-label" x="${s.centre[0]}" y="${s.centre[1]}">${s.display_code}</text>`:''}</g>`}).join('');
+ html+=state.seats.map(s=>{const dim=state.reviewOnly&&s.review_status!=='needs_review';
+ return `<g>${seatShapeElement(s,`seat ${state.selected.has(s.seat_id)?'selected':''} ${s.review_status==='needs_review'?'review':''} ${dim?'dim':''}`,seatColor(s),`${s.section_name} · ${s.display_code} · Row ${s.row_index}, position ${s.position_in_row} · ${s.tier} ${money(s.price)} · score ${Math.round(s.recognition_score*100)}%`,state.showSource)}${state.showLabels?`<text class="seat-label" x="${s.centre[0]}" y="${s.centre[1]}">${s.display_code}</text>`:''}</g>`}).join('');
  vp.innerHTML=html;vp.querySelectorAll('.seat').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();selectSeat(el.dataset.id,e.shiftKey)}));updateStats()}
 function selectSeat(id,multi){if(!multi)state.selected.clear();state.selected.has(id)?state.selected.delete(id):state.selected.add(id);syncEditor();render()}
 function selectedSeats(){return state.seats.filter(s=>state.selected.has(s.seat_id))}
@@ -163,7 +206,7 @@ function syncEditor(){const s=selectedSeats()[0];if(!s)return;$('editLabel').val
 function updateStats(){const selected=selectedSeats();$('kTotal').textContent=state.seats.length;$('kRows').textContent=state.layout?new Set(state.seats.map(s=>s.row_index)).size:0;$('kSections').textContent=state.layout?new Set(state.seats.map(s=>s.section_id)).size:0;$('kSelected').textContent=selected.length;$('kReview').textContent=state.seats.filter(s=>s.review_status==='needs_review').length;$('kValue').textContent=money(selected.reduce((a,s)=>a+s.price,0))+' selected value';
  $('selectionSummary').textContent=selected.length?`${selected.length} seat(s) selected · ${money(selected.reduce((a,s)=>a+s.price,0))}`:'No seats selected.';
  $('selectionList').innerHTML=selected.slice(0,40).map(s=>`<div class="selection-item"><span>${s.section_name} · ${s.display_code}</span><strong>${s.tier} · ${money(s.price)}</strong></div>`).join('');
- const byTier={};state.seats.forEach(s=>{byTier[s.tier]=(byTier[s.tier]||0)+1});$('tierBars').innerHTML=Object.entries(byTier).map(([name,count])=>`<div class="bar-row"><div><span>${name}</span><span>${count} seats</span></div><div class="bar"><i style="width:${state.seats.length?count/state.seats.length*100:0}%;background:${tiers[name]?.color||'#38bdf8'}"></i></div></div>`).join('')}
+ const byTier={};state.seats.forEach(s=>{byTier[s.tier]=(byTier[s.tier]||0)+1});$('tierBars').innerHTML=Object.entries(byTier).map(([name,count])=>`<div class="bar-row"><div><span>${name}</span><span>${count} seats</span></div><div class="bar"><i style="width:${state.seats.length?count/state.seats.length*100:0}%;background:${themeColor(name)}"></i></div></div>`).join('')}
 async function handleFile(file,orientation=-1){if(!file)return;state.lastFile=file;$('uploadStatus').textContent=`Uploading ${file.name}…`;$('progressBar').style.width='8%';const form=new FormData();form.append('file',file);form.append('page_number',$('pageNumber').value||'1');form.append('dpi',$('dpi').value);form.append('orientation_degrees',orientation);
  try{const res=await fetch('/api/v1/layout-jobs',{method:'POST',body:form});if(!res.ok)throw new Error((await res.text()).slice(0,300));const job=await res.json();let status;
  for(let i=0;i<180;i++){status=await(await fetch(`/api/v1/layout-jobs/${job.job_id}`)).json();$('progressBar').style.width=`${status.progress||10}%`;$('uploadStatus').textContent=status.message||`Recognition ${status.progress||0}%`;if(['succeeded','failed'].includes(status.status))break;await new Promise(r=>setTimeout(r,500))}
@@ -175,11 +218,17 @@ async function handleFile(file,orientation=-1){if(!file)return;state.lastFile=fi
  $('kSource').textContent=result.classification.kind.replaceAll('_',' ');
  $('uploadStatus').innerHTML=`<strong>Recognition complete.</strong><br>${state.seats.length} seats recognised from the uploaded file. ${state.layout.review_count} low-score seats need review.`;
  $('diagnostics').innerHTML=`<strong>Diagnostics</strong><br>Source: ${state.layout.source}<br>Classification: ${result.classification.kind} / ${result.classification.representation_level}<br>Layout geometry: ${state.layout.layout_geometry||'rows'}${state.layout.diagnostics.bowl_tier_count?` · Bowl tiers: ${state.layout.diagnostics.bowl_tier_count}`:''} · Orientation applied: ${state.layout.orientation_degrees_applied||0}°<br>Raw candidates: ${state.layout.diagnostics.raw_contour_candidates} → recognised: ${state.layout.diagnostics.recognised_seat_candidates}<br>${(result.warnings||[]).join('<br>')}`;
- $('exportJsonBtn').disabled=false;$('exportCsvBtn').disabled=false;$('rotate90Btn').disabled=false;$('rotate180Btn').disabled=false;toast(`${state.seats.length} seats recognised from uploaded plan`)}
+ $('exportJsonBtn').disabled=false;$('exportCsvBtn').disabled=false;$('rotate90Btn').disabled=false;$('rotate180Btn').disabled=false;
+ $('outputSummary').innerHTML=`<strong>${state.layout.heading}</strong> · ${state.seats.length} seats · ${state.layout.row_count} ${state.layout.layout_geometry?.includes('rings')?'rings (rows)':'rows'} · ${state.layout.section_count} sections · ${state.layout.review_count} need review. The original recognised polygon is shown over your source file; check orientation, then continue.`;
+ if(window.showSeatingStage)showSeatingStage('output');toast(`${state.seats.length} seats recognised from uploaded plan`)}
  catch(err){$('uploadStatus').innerHTML=`<strong>Recognition could not run.</strong><br>${err.message}<br>Start the SeatAI backend and open this page from http://127.0.0.1:8000/demo.html`;toast('Upload recognition failed')}}
 const fileInput=$('fileInput');function choose(){fileInput.click()}['uploadBtn','uploadTopBtn','chooseBtn'].forEach(id=>$(id).onclick=choose);fileInput.onchange=()=>handleFile(fileInput.files[0]);
 const wrap=$('mapWrap');['dragenter','dragover'].forEach(e=>wrap.addEventListener(e,ev=>{ev.preventDefault();$('emptyState').classList.add('drag')}));['dragleave','drop'].forEach(e=>wrap.addEventListener(e,ev=>{ev.preventDefault();$('emptyState').classList.remove('drag')}));wrap.addEventListener('drop',e=>handleFile(e.dataTransfer.files[0]));
-document.addEventListener('paste',e=>{const file=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(file)handleFile(file)});
+document.addEventListener('paste',e=>{if(!$('builderView').classList.contains('active'))return;const item=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));const file=item?.getAsFile()||[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/')||f.type==='application/pdf');if(file){e.preventDefault();handleFile(file.name?file:new File([file],'pasted-screenshot.png',{type:file.type||'image/png'}))}});
+async function pasteFromClipboard(){try{if(!navigator.clipboard?.read)throw new Error('Clipboard read is not available in this browser');const items=await navigator.clipboard.read();for(const item of items){const type=item.types.find(t=>t.startsWith('image/'));if(type){const blob=await item.getType(type);return handleFile(new File([blob],'pasted-screenshot.'+(type.split('/')[1]||'png'),{type}))}}toast('No image found on the clipboard — copy a screenshot, then press Ctrl+V')}catch(err){toast('Paste button blocked by browser permission — press Ctrl+V instead');$('pasteDropZone')?.focus()}}
+['pasteBtn','pasteBtnEmpty'].forEach(id=>{const b=$(id);if(b)b.onclick=e=>{e.stopPropagation();pasteFromClipboard()}});
+const pasteZone=$('pasteDropZone');if(pasteZone){pasteZone.addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')choose()});['dragenter','dragover'].forEach(ev=>pasteZone.addEventListener(ev,e=>{e.preventDefault();pasteZone.classList.add('drag')}));['dragleave','drop'].forEach(ev=>pasteZone.addEventListener(ev,e=>{e.preventDefault();pasteZone.classList.remove('drag')}));pasteZone.addEventListener('drop',e=>handleFile(e.dataTransfer.files[0]))}
+const choose2=$('chooseBtn2');if(choose2)choose2.onclick=choose;
 function patternSeats(){let pool=[...state.seats];const first=selectedSeats()[0];const scope=$('scopeSelect').value;if(scope==='section'&&first)pool=pool.filter(s=>s.section_id===first.section_id);if(scope==='row'&&first)pool=pool.filter(s=>s.row_index===first.row_index);
  const pattern=$('patternSelect').value;const start=Math.max(1,+$('gapStart').value||1),take=Math.max(1,+$('gapTake').value||1),skip=Math.max(0,+$('gapSkip').value||0);
  return pool.filter(s=>{switch(pattern){case 'row':return first&&s.row_index===first.row_index;case 'section':return first&&s.section_id===first.section_id;case 'alternate_odd_rows':return s.row_index%2===1;case 'alternate_even_rows':return s.row_index%2===0;case 'odd_positions':return s.position_in_row%2===1;case 'even_positions':return s.position_in_row%2===0;case 'every_2':return (s.position_in_row-1)%2===0;case 'every_3':return (s.position_in_row-1)%3===0;case 'custom_gap':{const pos=s.position_in_row-start;return pos>=0&&(pos%(take+skip))<take}case 'review':return s.review_status==='needs_review';default:return false}})}
@@ -196,7 +245,7 @@ $('headingInput').oninput=e=>{$('venueTitle').textContent=e.target.value||'Uploa
 $('overlayBtn').onclick=()=>{state.showSource=true;$('overlayBtn').classList.add('active');$('cleanBtn').classList.remove('active');render()};$('cleanBtn').onclick=()=>{state.showSource=false;$('cleanBtn').classList.add('active');$('overlayBtn').classList.remove('active');render()};
 $('labelsBtn').onclick=e=>{state.showLabels=!state.showLabels;e.target.classList.toggle('active',state.showLabels);render()};$('reviewOnlyBtn').onclick=e=>{state.reviewOnly=!state.reviewOnly;e.target.classList.toggle('active',state.reviewOnly);render()};
 function download(name,content,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click()}
-$('exportJsonBtn').onclick=()=>download('seatai-recognised-layout.json',JSON.stringify({event:flow.event,tickets:flow.tickets,registrations:flow.registrations,heading:$('headingInput').value,source:state.result?.source,layout:state.layout,seats:state.seats},null,2),'application/json');
+$('exportJsonBtn').onclick=()=>download('seatai-recognised-layout.json',JSON.stringify({design:{seatShape:state.seatShape,seatTheme:state.seatTheme},event:flow.event,tickets:flow.tickets,registrations:flow.registrations,heading:$('headingInput').value,source:state.result?.source,layout:state.layout,seats:state.seats},null,2),'application/json');
 $('exportCsvBtn').onclick=()=>{const rows=[['seat_id','label','display_code','section','row','position','tier','price','status','x','y','recognition_score','review_status'],...state.seats.map(s=>[s.seat_id,s.label||'',s.display_code,s.section_name,s.row_index,s.position_in_row,s.tier,s.price,s.status,s.centre[0],s.centre[1],s.recognition_score,s.review_status])];download('seatai-recognised-seats.csv',rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n'),'text/csv')};
 let dragging=false,last=null;const svg=$('seatMap');svg.addEventListener('pointerdown',e=>{if(e.target.classList.contains('seat'))return;if(state.addMode&&state.layout){const rect=svg.getBoundingClientRect();const sx=(e.clientX-rect.left)/rect.width*1100,sy=(e.clientY-rect.top)/rect.height*700;const x=(sx-state.view.x)/state.view.k,y=(sy-state.view.y)/state.view.k;const size=state.seats.length?state.seats[0].bbox.width:24;const id='seat_manual_'+Date.now();state.seats.push({seat_id:id,bbox:{x:x-size/2,y:y-size/2,width:size,height:size},centre:[x,y],polygon:[[x-size/2,y-size/2],[x+size/2,y-size/2],[x+size/2,y+size/2],[x-size/2,y+size/2]],label:null,label_status:'unknown',display_code:'Manual',row_index:1,position_in_row:state.seats.length+1,section_id:'manual',section_name:'Manual',tier:'Standard',price:999,status:'available',recognition_score:1,review_status:'manually_confirmed'});state.selected=new Set([id]);state.addMode=false;syncEditor();render();toast('Missed seat added');return}dragging=true;last={x:e.clientX,y:e.clientY};svg.setPointerCapture(e.pointerId)});
 svg.addEventListener('pointermove',e=>{if(!dragging)return;const rect=svg.getBoundingClientRect();state.view.x+=(e.clientX-last.x)/rect.width*1100;state.view.y+=(e.clientY-last.y)/rect.height*700;last={x:e.clientX,y:e.clientY};render()});svg.addEventListener('pointerup',()=>dragging=false);
@@ -230,23 +279,28 @@ function renderTicketRows(){const tierNames=Object.keys(tiers);$('ticketRows').i
  document.querySelectorAll('#ticketRows [data-remove]').forEach(b=>b.onclick=()=>{flow.tickets.splice(+b.dataset.remove,1);renderTicketRows();updatePublishSummary()});
  $('ticketBuilderStatus').textContent=state.seats.length?`${state.seats.length} finalised seats available for ticket mapping.`:'Finalise seating first, then build tickets.'}
 function setStep(step){document.querySelectorAll('#builderSteps .step').forEach(b=>b.classList.toggle('active',b.dataset.step===step))}
-function goStep(step){setStep(step);const target={event:'eventBuilderPanel',seating:'seatingSetupStart',tickets:'ticketBuilderPanel',publish:'publishPanel'}[step];$(target)?.scrollIntoView({behavior:'smooth',block:'start'})}
+function showSeatingStage(stage){$('builderView').dataset.stage=stage;setStep(stage);
+ if(stage==='output'){state.showSource=true;$('overlayBtn').classList.add('active');$('cleanBtn').classList.remove('active');render()}
+ if(stage==='design'){state.showSource=false;$('cleanBtn').classList.add('active');$('overlayBtn').classList.remove('active');render()}
+ window.scrollTo({top:0,behavior:'smooth'})}
+window.showSeatingStage=showSeatingStage;
+function goStep(step){showSeatingStage(step)}
 document.querySelectorAll('#builderSteps .step').forEach(b=>b.onclick=()=>goStep(b.dataset.step));
-$('saveEventBtn').onclick=()=>{const e=readEvent();if(!e.name||!e.date||!e.venue)return toast('Event name, date and venue are required');flow.event=e;flow.eventSaved=true;$('eventBuilderStatus').innerHTML=`<strong>Event saved.</strong><br>${e.name} · ${eventMeta(e)}`;document.querySelector('[data-step="event"]').classList.add('done');saveFlow(false);goStep('seating');toast('Event complete — now analyse and finalise seating')};
+$('saveEventBtn').onclick=()=>{const e=readEvent();if(!e.name||!e.date||!e.venue)return toast('Event name, date and venue are required');flow.event=e;flow.eventSaved=true;$('eventBuilderStatus').innerHTML=`<strong>Event saved.</strong><br>${e.name} · ${eventMeta(e)}`;document.querySelector('[data-step="event"]').classList.add('done');saveFlow(false);goStep('upload');toast('Event complete — now analyse and finalise seating')};
 /* Finalise seating button injected into correction panel */
 const finaliseBtn=document.createElement('button');finaliseBtn.className='btn primary full';finaliseBtn.style.marginTop='12px';finaliseBtn.textContent='Finalise Seating & Continue to Ticket Builder →';
-$('diagnostics').before(finaliseBtn);
+$('finaliseSlot').appendChild(finaliseBtn);
 finaliseBtn.onclick=()=>{if(!flow.eventSaved&&!flow.event)return toast('Complete Event Builder first');if(!state.seats.length)return toast('Upload and analyse a seating layout first');
  const review=state.seats.filter(s=>s.review_status==='needs_review').length;
  if(review&&!confirm(`${review} seats are still in the review queue. Finalise anyway?`))return;
- flow.seatingFinalised=true;document.querySelector('[data-step="seating"]').classList.add('done');renderTicketRows();updatePublishSummary();saveFlow(false);goStep('tickets');toast('Seating finalised — build ticket types now')};
+ flow.seatingFinalised=true;document.querySelector('[data-step="design"]').classList.add('done');renderTicketRows();updatePublishSummary();saveFlow(false);goStep('tickets');toast('Seating finalised — build ticket types now')};
 $('addTicketBtn').onclick=()=>{flow.tickets.push({id:'ticket_'+Date.now(),name:'New Ticket',audience:'General audience',tier:'Standard',limit:0,maxPerPerson:10,status:'open',description:''});renderTicketRows()};
 $('refreshTicketsBtn').onclick=()=>{renderTicketRows();toast('Ticket availability refreshed from seating')};
 function updatePublishSummary(){const e=flow.event||readEvent();const assigned={};state.seats.forEach(s=>assigned[s.tier]=(assigned[s.tier]||0)+1);
- $('publishSummary').innerHTML=`<span><strong>Event:</strong> ${e.name||'Not completed'} · ${eventMeta(e)}</span><span><strong>Seating:</strong> ${state.seats.length} seats · ${Object.entries(assigned).map(([k,v])=>`${k} ${v}`).join(' · ')||'not analysed'}</span><span><strong>Tickets:</strong> ${flow.tickets.filter(t=>t.status==='open').length} open ticket type(s)</span><span><strong>Status:</strong> ${flow.published?'Published on customer landing page':'Draft'}</span>`}
-function saveFlow(published=true){try{const payload={event:flow.event||readEvent(),tickets:flow.tickets,registrations:flow.registrations,published:published?flow.published:flow.published,eventSaved:flow.eventSaved,seatingFinalised:flow.seatingFinalised,layout:state.layout,seats:state.seats,tiers,sourceImage:state.sourceImage&&state.sourceImage.length<1800000?state.sourceImage:null};localStorage.setItem(flowKey,JSON.stringify(payload))}catch(err){console.warn('Could not persist demo flow',err)}}
+ $('publishSummary').innerHTML=`<span><strong>Event:</strong> ${e.name||'Not completed'} · ${eventMeta(e)}</span><span><strong>Seating:</strong> ${state.seats.length} seats · ${Object.entries(assigned).map(([k,v])=>`${k} ${v}`).join(' · ')||'not analysed'}</span><span><strong>Tickets:</strong> ${flow.tickets.filter(t=>t.status==='open').length} open ticket type(s)</span><span><strong>Design:</strong> ${state.seatShape} seats · ${state.seatTheme} theme</span><span><strong>Status:</strong> ${flow.published?'Published on customer landing page':'Draft'}</span>`}
+function saveFlow(published=true){try{const payload={event:flow.event||readEvent(),tickets:flow.tickets,registrations:flow.registrations,published:published?flow.published:flow.published,eventSaved:flow.eventSaved,seatingFinalised:flow.seatingFinalised,seatShape:state.seatShape,seatTheme:state.seatTheme,layout:state.layout,seats:state.seats,tiers,sourceImage:state.sourceImage&&state.sourceImage.length<1800000?state.sourceImage:null};localStorage.setItem(flowKey,JSON.stringify(payload))}catch(err){console.warn('Could not persist demo flow',err)}}
 function loadFlow(){try{const raw=localStorage.getItem(flowKey);if(!raw)return;const data=JSON.parse(raw);flow.event=data.event;flow.tickets=data.tickets?.length?data.tickets:defaultTickets();flow.registrations=data.registrations||[];flow.published=!!data.published;flow.eventSaved=!!data.eventSaved;flow.seatingFinalised=!!data.seatingFinalised;writeEvent(flow.event);
- if(data.tiers)Object.assign(tiers,data.tiers);
+ if(data.tiers)Object.assign(tiers,data.tiers);if(data.seatShape)state.seatShape=data.seatShape;if(data.seatTheme)state.seatTheme=data.seatTheme;
  if(data.layout&&data.seats?.length){state.layout=data.layout;state.seats=data.seats;state.sourceImage=data.sourceImage;$('emptyState').style.display='none';$('venueTitle').textContent=state.layout.heading;$('headingInput').value=state.layout.heading;$('mapTitle').textContent=state.layout.heading;$('exportJsonBtn').disabled=false;$('exportCsvBtn').disabled=false;fitView();render()}
  }catch(err){console.warn(err)}}
 function renderLanding(){const e=flow.event;const openTickets=flow.tickets.filter(t=>t.status==='open');
@@ -267,12 +321,12 @@ function renderCustomer(){const e=flow.event;if(!e)return;$('customerEventTitle'
  renderCustomerMap();updateCustomerSummary()}
 function renderCustomerMap(){const svg=$('customerMap');if(!state.layout){svg.innerHTML='';return}const w=state.layout.coordinate_space.width,h=state.layout.coordinate_space.height;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);const t=selectedTicket();
  $('customerMapHint').textContent=t?`Select ${$('customerQty').value} ${t.tier} seat(s). Other tiers are faded.`:'Choose a ticket type first.';
- svg.innerHTML=(state.sourceImage?`<image href="${state.sourceImage}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" opacity="0.35"/>`:'')+state.seats.map(s=>{const points=(s.polygon?.length>=3?s.polygon:[[s.bbox.x,s.bbox.y],[s.bbox.x+s.bbox.width,s.bbox.y],[s.bbox.x+s.bbox.width,s.bbox.y+s.bbox.height],[s.bbox.x,s.bbox.y+s.bbox.height]]).map(p=>p.join(',')).join(' ');
- const eligible=t&&s.tier===t.tier&&s.status==='available';const cls=flow.customerSeats.has(s.seat_id)?'chosen':s.status!=='available'?'booked':eligible?'':'other';
- return `<polygon class="customer-seat ${cls}" data-seat="${s.seat_id}" points="${points}" fill="${tiers[s.tier]?.color||'#38bdf8'}"><title>${s.section_name} · ${s.display_code} · ${s.tier} · ${money(s.price)}</title></polygon>`}).join('');
+ svg.style.background=seatThemes[state.seatTheme]?.cleanBg||'#f8fafc';
+ svg.innerHTML=state.seats.map(s=>{const eligible=t&&s.tier===t.tier&&s.status==='available';const cls=flow.customerSeats.has(s.seat_id)?'chosen':s.status!=='available'?'booked':eligible?'':'other';
+ return seatShapeElement(s,`customer-seat ${cls}`,themeColor(s.tier),`${s.section_name} · ${s.display_code} · ${s.tier} · ${money(s.price)}`)}).join('');
  svg.querySelectorAll('[data-seat]').forEach(el=>el.onclick=()=>{const seat=state.seats.find(s=>s.seat_id===el.dataset.seat),ticket=selectedTicket();if(!ticket||seat.tier!==ticket.tier||seat.status!=='available')return toast('Select an available seat for this ticket type');
  const qty=Math.max(1,+$('customerQty').value||1);if(flow.customerSeats.has(seat.seat_id))flow.customerSeats.delete(seat.seat_id);else{if(flow.customerSeats.size>=qty)return toast(`You selected ${qty} ticket(s); increase quantity to add more seats`);flow.customerSeats.add(seat.seat_id)}renderCustomerMap();updateCustomerSummary()});
- $('customerLegend').innerHTML=Object.entries(tiers).map(([n,t])=>`<span><i class="dot" style="background:${t.color}"></i>${n} ${money(t.price)}</span>`).join('')}
+ $('customerLegend').innerHTML=Object.entries(tiers).map(([n,t])=>`<span><i class="dot" style="background:${themeColor(n)}"></i>${n} ${money(t.price)}</span>`).join('')}
 function updateCustomerSummary(){const t=selectedTicket(),seats=state.seats.filter(s=>flow.customerSeats.has(s.seat_id)),qty=Math.max(1,+$('customerQty').value||1);
  $('customerSeatSummary').value=seats.length?seats.map(s=>`${s.section_name} ${s.display_code}`).join(', '):'Select seats on the layout';
  $('customerSummary').innerHTML=t?`<span><strong>Ticket:</strong> ${t.name} (${t.audience})</span><span><strong>Seats:</strong> ${seats.length}/${qty} selected</span><span><strong>Total:</strong> ${money(seats.reduce((a,s)=>a+s.price,0))}</span>`:'Select a ticket type.'}
@@ -323,4 +377,22 @@ renderCustomer=function(){renderCustomerV5();const open=flow.tickets.filter(t=>t
   $('customerQty').value=Math.min(10,Math.max(1,(+$('customerQty').value||1)+(+b.dataset.qty)));$('customerQty').dispatchEvent(new Event('change'));renderCustomer()});
  $('basketCount').textContent=flow.customerSeats.size};
 renderLanding();
+/* ===== v7 simplified staged editor wiring ===== */
+function applyDesignControls(){document.querySelectorAll('[data-seat-shape]').forEach(b=>b.classList.toggle('active',b.dataset.seatShape===state.seatShape));
+ document.querySelectorAll('[data-seat-theme]').forEach(b=>b.classList.toggle('active',b.dataset.seatTheme===state.seatTheme));
+ renderTierButtons();render();if(state.layout)renderCustomerMap();updatePublishSummary()}
+document.querySelectorAll('[data-seat-shape]').forEach(b=>b.onclick=()=>{state.seatShape=b.dataset.seatShape;applyDesignControls();saveFlow(false);toast('Seat shape applied: '+state.seatShape)});
+document.querySelectorAll('[data-seat-theme]').forEach(b=>b.onclick=()=>{state.seatTheme=b.dataset.seatTheme;applyDesignControls();saveFlow(false);toast('Theme applied to seating design and customer selector')});
+$('outputBackBtn').onclick=()=>showSeatingStage('upload');
+$('outputContinueBtn').onclick=()=>{if(!state.seats.length)return toast('Upload and recognise a plan first');document.querySelector('[data-step="output"]').classList.add('done');showSeatingStage('design')};
+$('designBackBtn').onclick=()=>showSeatingStage('output');
+$('ticketsBackBtn').onclick=()=>showSeatingStage('design');
+$('ticketsContinueBtn').onclick=()=>showSeatingStage('publish');
+$('publishBackBtn').onclick=()=>showSeatingStage('tickets');
+$('outputRotate90Btn').onclick=()=>rerotate(90);
+$('outputFlip180Btn').onclick=()=>rerotate(180);
+$('outputLabelsBtn').onclick=()=>$('labelsBtn').click();
+$('outputReviewBtn').onclick=()=>$('reviewOnlyBtn').click();
+const uploadTop=$('uploadTopBtn');uploadTop.onclick=()=>{showSeatingStage('upload');choose()};
+applyDesignControls();showSeatingStage(state.seats.length?'output':'event');
 </script></body></html>
