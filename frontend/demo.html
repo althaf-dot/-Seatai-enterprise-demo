@@ -79,6 +79,14 @@ body.simple-landing .site-nav a,body.simple-landing .basket-pill,body.simple-lan
 body.simple-landing .site-header{justify-content:space-between}
 .ticket-row{align-items:end}.legend{font-size:14px}
 @media(max-width:1120px){.app{grid-template-columns:1fr}aside{display:none}}
+
+/* v10 UI overlap fix: .view.active{display:block} was overriding .app grid, stacking sticky aside over main */
+#builderView.active{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:start}
+#builderView aside{position:sticky;top:0;height:100vh;min-width:0;overflow:auto}
+#builderView main{min-width:0}
+:root{--muted:#b9cfe4;--line:#2a4a6e}
+.panel,.card{background:rgba(16,35,60,.96)}
+@media(max-width:1120px){#builderView.active{grid-template-columns:minmax(0,1fr)}#builderView aside{display:none}}
 </style></head>
 <body>
 <section id="landingView" class="view active landing">

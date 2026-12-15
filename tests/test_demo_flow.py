@@ -200,3 +200,8 @@ def test_v10_public_booking_journey_markers():
                    "3. Your details", "/seat-map", "/registrations",
                    "Registration confirmed", "inventory/generate", "ticket-categories"]:
         assert marker in HTML
+
+def test_builder_grid_not_overridden_by_view_block():
+    html=HTML
+    assert '#builderView.active{display:grid;grid-template-columns:220px minmax(0,1fr)' in html
+    assert '@media(max-width:1120px){#builderView.active{grid-template-columns:minmax(0,1fr)}#builderView aside{display:none}}' in html
