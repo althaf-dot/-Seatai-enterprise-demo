@@ -343,3 +343,13 @@ def test_design_map_sticky_right_panel_scrolls():
     assert "max-height:calc(100vh - 92px);overflow:hidden" in HTML
     assert "#seatingSidePanels{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto" in HTML
     assert HTML.index('id="tierAssignPanel"') < HTML.index('id="designStagePanel"')
+
+def test_ring_row_selection_simple():
+    html = HTML
+    assert 'id="ringRowButtons"' in html
+    assert "Select ring / row" in html
+    assert "function renderRingRowButtons" in html
+    assert "function selectRingRow" in html
+    assert "data-ring-row" in html
+    assert "Alternate rings / rows" in html
+    assert "isRingLayout" in html

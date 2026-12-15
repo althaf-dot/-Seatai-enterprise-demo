@@ -175,6 +175,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 #seatingWorkspace>section.card:first-child #seatMap{height:100%}
 @media(max-width:1120px){#seatingWorkspace>section.card:first-child{position:static;max-height:none;overflow:visible}#seatingWorkspace>section.card:first-child .map-wrap{height:560px}}
 @media(max-width:640px){#seatingWorkspace>section.card:first-child .map-wrap{height:500px;min-height:340px}}
+.ring-row-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ring-row-btn{border:1px solid var(--border,#334155);background:rgba(255,255,255,.06);color:inherit;border-radius:999px;padding:9px 13px;cursor:pointer;font-weight:700}.ring-row-btn.active{background:#ff7a1a;color:#111;border-color:#ff7a1a}.ring-row-btn small{opacity:.75;font-weight:600}
 </style></head>
 <body>
 <header class="taskbar" id="taskbar">
@@ -280,10 +281,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 <section class="card panel design-only" id="tierAssignPanel" style="margin-bottom:16px"><h3>Assign Premium / tiers</h3><p><strong>1.</strong> Tap a tier like Premium. <strong>2.</strong> Click seats on the map, or tap a Quick assign method below.</p>
 <div class="tiers" id="tierButtons"></div>
 <div class="notice" id="quickAssignBox"><strong>Quick assign</strong> — pick a tier above, then tap a method. <span id="quickAssignPreview"></span>
+<div style="margin-top:12px"><strong id="ringRowTitle">Select ring / row</strong><div style="font-size:13px;opacity:.85">Tap Ring 1, Ring 2 or Row 1 to select that full circle/row. Then tap Apply tier or a Quick assign method.</div><div class="ring-row-list" id="ringRowButtons"><span style="opacity:.75">Upload a plan to see rings/rows here.</span></div></div>
 <div class="grid2" style="margin-top:10px">
 <button class="btn" data-quick-assign="selected" type="button">Clicked / selected seats</button>
 <button class="btn" data-quick-assign="alternate_seats" type="button">Alternate seats (one-after-one)</button>
-<button class="btn" data-quick-assign="alternate_rows" type="button">Alternate rows</button>
+<button class="btn" data-quick-assign="alternate_rows" type="button">Alternate rings / rows</button>
 <button class="btn" data-quick-assign="section" type="button">Whole section</button>
 <button class="btn" data-quick-assign="whole" type="button">Whole layout</button>
 </div>
@@ -450,7 +452,7 @@ function selectSeat(id,multi){if(!multi)state.selected.clear();state.selected.ha
 function selectedSeats(){return state.seats.filter(s=>state.selected.has(s.seat_id))}
 function syncEditor(){const s=selectedSeats()[0];if(!s)return;$('editLabel').value=s.label||'';$('editRow').value=s.row_index;$('editSection').value=s.section_name}
 function updateAnalytics(){const total=state.seats.length;const booked=state.seats.filter(x=>['occupied','booked','reserved'].includes(x.status)).length;const blocked=state.seats.filter(x=>x.status==='blocked').length;const avail=Math.max(0,total-booked-blocked);const set=(id,v)=>{const el=$(id);if(el)el.textContent=v};set('aTotal',total);set('aAvailable',avail);set('aBooked',booked);set('aOccupancy',(total?Math.round(booked/total*100):0)+'% occupancy');set('aReview',state.seats.filter(x=>x.review_status==='needs_review').length);set('aTiers',Object.keys(tiers).length);const st=$('organiserStatus');if(st)st.textContent=localStorage.getItem('seatai_token')?'Organiser: logged in':'Organiser: not logged in'}
-function updateStats(){updateAnalytics();const selected=selectedSeats();$('kTotal').textContent=state.seats.length;$('kRows').textContent=state.layout?new Set(state.seats.map(s=>s.row_index)).size:0;$('kSections').textContent=state.layout?new Set(state.seats.map(s=>s.section_id)).size:0;$('kSelected').textContent=selected.length;$('kReview').textContent=state.seats.filter(s=>s.review_status==='needs_review').length;$('kValue').textContent=money(selected.reduce((a,s)=>a+s.price,0))+' selected value';
+function updateStats(){updateAnalytics();if(typeof renderRingRowButtons==='function')renderRingRowButtons();const selected=selectedSeats();$('kTotal').textContent=state.seats.length;$('kRows').textContent=state.layout?new Set(state.seats.map(s=>s.row_index)).size:0;$('kSections').textContent=state.layout?new Set(state.seats.map(s=>s.section_id)).size:0;$('kSelected').textContent=selected.length;$('kReview').textContent=state.seats.filter(s=>s.review_status==='needs_review').length;$('kValue').textContent=money(selected.reduce((a,s)=>a+s.price,0))+' selected value';
  $('selectionSummary').textContent=selected.length?`${selected.length} seat(s) selected · ${money(selected.reduce((a,s)=>a+s.price,0))}`:'No seats selected.';
  $('selectionList').innerHTML=selected.slice(0,40).map(s=>`<div class="selection-item"><span>${s.section_name} · ${s.display_code}</span><strong>${s.tier} · ${money(s.price)}</strong></div>`).join('');
  const byTier={};state.seats.forEach(s=>{byTier[s.tier]=(byTier[s.tier]||0)+1});$('tierBars').innerHTML=Object.entries(byTier).map(([name,count])=>`<div class="bar-row"><div><span>${name}</span><span>${count} seats</span></div><div class="bar"><i style="width:${state.seats.length?count/state.seats.length*100:0}%;background:${themeColor(name)}"></i></div></div>`).join('')}
@@ -859,6 +861,12 @@ function assignTierToSeats(seats,tierForm){if(!state.seats.length)return toast('
  seats.forEach(s=>{s.tier=t.name;s.price=t.price});state.selected=new Set(seats.map(s=>s.seat_id));
  renderTierButtons();render();renderTicketRows();updatePublishSummary();updateQuickAssignPreview();saveFlow(false);
  toast(`${t.name} assigned to ${seats.length} seats`)}
+function ringRowGroups(){const groups=new Map();state.seats.forEach(s=>{const k=s.row_index;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s)});return [...groups.entries()].sort((a,b)=>a[0]-b[0])}
+function isRingLayout(){return !!(state.layout&&state.layout.layout_geometry&&state.layout.layout_geometry.includes('rings'))}
+function selectRingRow(rowIndex){const seats=state.seats.filter(s=>s.row_index===rowIndex);if(!seats.length)return;state.selected=new Set(seats.map(s=>s.seat_id));syncEditor();render();toast(`${isRingLayout()?'Ring':'Row'} ${rowIndex} selected — ${seats.length} seats. Now tap Apply tier.`)}
+function renderRingRowButtons(){const box=$('ringRowButtons');if(!box)return;const label=isRingLayout()?'Ring':'Row';const title=$('ringRowTitle');if(title)title.textContent=`Select ${label.toLowerCase()} / row`;if(!state.seats.length){box.innerHTML='<span style="opacity:.75">Upload a plan to see rings/rows here.</span>';return}
+ const groups=ringRowGroups();box.innerHTML=groups.map(([row,seats])=>{const active=state.selected.size===seats.length&&seats.every(s=>state.selected.has(s.seat_id));return `<button type="button" class="ring-row-btn ${active?'active':''}" data-ring-row="${row}">${label} ${row} <small>(${seats.length} seats)</small></button>`}).join('')+`<button type="button" class="ring-row-btn" data-ring-row="alternate">Alternate ${label.toLowerCase()}s</button>`;
+ box.querySelectorAll('[data-ring-row]').forEach(b=>b.onclick=()=>{if(b.dataset.ringRow==='alternate'){const rows=groups.map(g=>g[0]);const seats=state.seats.filter(s=>rows.indexOf(s.row_index)%2===0);state.selected=new Set(seats.map(s=>s.seat_id));syncEditor();render();toast(`Alternate ${label.toLowerCase()}s selected — ${seats.length} seats`)}else selectRingRow(+b.dataset.ringRow)})}
 function quickAssign(method){const rows=[...new Set(state.seats.map(s=>s.row_index))].sort((a,b)=>a-b);
  const n=Math.min(rows.length,Math.max(1,+$('quickRowCount').value||3));
  const first=selectedSeats()[0];let seats=[];
