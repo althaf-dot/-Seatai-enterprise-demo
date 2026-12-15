@@ -83,9 +83,13 @@ def test_health_and_frontend(client):
     assert health.status_code == 200
     assert health.json()["phase"] == 1
     assert "learned_seat_detection" in health.json()["not_yet_implemented"]
-    index = client.get("/")
-    assert index.status_code == 200
-    assert "backendPhase1Panel" in index.text
+    # Root must show only the new v10 demo, not the old primitive dashboard.
+    index = client.get("/", follow_redirects=False)
+    assert index.status_code == 307
+    assert index.headers["location"] == "/demo.html"
+    demo = client.get("/demo.html")
+    assert demo.status_code == 200
+    assert "Save to server" in demo.text
 
 
 def test_rejects_spoofed_or_unsupported_file(client):

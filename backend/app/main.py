@@ -8,7 +8,7 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import PIPELINE_VERSION, SCHEMA_VERSION, __version__
@@ -216,6 +216,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return FileResponse(path, media_type=media_type, filename=path.name)
 
     app.include_router(create_foundation_router(foundation_db))
+
+    @app.get("/", include_in_schema=False)
+    def root() -> RedirectResponse:
+        # The new v10 demo is the only entry point; the old primitive
+        # dashboard (index.html) must not be shown at the root URL.
+        return RedirectResponse(url="/demo.html", status_code=307)
 
     # Serve the preserved frontend from the same origin when present.
     if settings.frontend_dir.exists():
