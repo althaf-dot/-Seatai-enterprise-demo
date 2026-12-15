@@ -407,7 +407,11 @@ royal:{bg:'#1c1033',cleanBg:'#fff7ed',colors:{Platinum:'#facc15',Premium:'#e879f
 function themeColor(tier){return seatThemes[state.seatTheme]?.colors[tier]||tiers[tier]?.color||'#38bdf8'}
 function seatColor(s){if(state.selected.has(s.seat_id))return '#34d399';if(s.status==='blocked')return '#fb7185';if(s.status==='occupied')return '#64748b';if(s.status==='reserved')return '#fbbf24';return themeColor(s.tier)}
 function seatPoints(s){return (s.polygon&&s.polygon.length>=3?s.polygon:[[s.bbox.x,s.bbox.y],[s.bbox.x+s.bbox.width,s.bbox.y],[s.bbox.x+s.bbox.width,s.bbox.y+s.bbox.height],[s.bbox.x,s.bbox.y+s.bbox.height]]).map(p=>p.join(',')).join(' ')}
-function traditionalPath(s){const{x,y,width:w,height:h}=s.bbox,r=Math.min(w,h)*.22;return `M ${x+r} ${y} H ${x+w-r} Q ${x+w} ${y} ${x+w} ${y+r} V ${y+h*.58} H ${x+w*.82} V ${y+h-r} Q ${x+w*.82} ${y+h} ${x+w*.82-r} ${y+h} H ${x+w*.18+r} Q ${x+w*.18} ${y+h} ${x+w*.18} ${y+h-r} V ${y+h*.58} H ${x} V ${y+r} Q ${x} ${y} ${x+r} ${y} Z`}
+function traditionalPath(s){const{x,y,width:w,height:h}=s.bbox,r=Math.min(w,h)*.22;
+ /* Upright chair, top up: narrow rounded backrest at the top, stepping out
+    to the wide seat base at the bottom. (The previous wide-top/narrow-stem
+    silhouette read as inverted.) Same size, never rotated by location. */
+ return `M ${x+w*.18+r} ${y} H ${x+w*.82-r} Q ${x+w*.82} ${y} ${x+w*.82} ${y+r} V ${y+h*.42} H ${x+w} V ${y+h-r} Q ${x+w} ${y+h} ${x+w-r} ${y+h} H ${x+r} Q ${x} ${y+h} ${x} ${y+h-r} V ${y+h*.42} H ${x+w*.18} V ${y+r} Q ${x+w*.18} ${y} ${x+w*.18+r} ${y} Z`}
 function seatShapeElement(s,cls,fill,title,useOriginal=false){const shape=useOriginal?'polygon':state.seatShape;
  if(shape==='round'){const r=Math.max(2,Math.min(s.bbox.width,s.bbox.height)/2);return `<circle class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" cx="${s.centre[0]}" cy="${s.centre[1]}" r="${r}" fill="${fill}"><title>${title}</title></circle>`}
  if(shape==='square'){const r=Math.min(s.bbox.width,s.bbox.height)/2;return `<rect class="${cls}" data-id="${s.seat_id}" data-seat="${s.seat_id}" x="${s.centre[0]-r}" y="${s.centre[1]-r}" width="${r*2}" height="${r*2}" rx="${r*.18}" fill="${fill}"><title>${title}</title></rect>`}

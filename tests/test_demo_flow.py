@@ -429,6 +429,19 @@ def test_chair_always_upright_one_direction_labels_upright():
     assert "traditionalPath(s)" in chair_branch
     assert "rotate(" not in chair_branch
     assert "s.facing_angle" not in chair_branch
+    # Upright silhouette, top up: narrow rounded backrest at the top
+    # (x + 18%..82% of width at y), stepping out at 42% height to the
+    # wide seat base at the bottom (full width at y + h). The previous
+    # wide-top / narrow-stem path read as an inverted chair.
+    path_fn = HTML.split("function traditionalPath(s)")[1].split(
+        "function seatShapeElement")[0]
+    assert "Upright chair, top up" in path_fn
+    assert "M ${x+w*.18+r} ${y}" in path_fn
+    assert "V ${y+h*.42} H ${x+w}" in path_fn
+    assert "Q ${x+w} ${y+h} ${x+w-r} ${y+h}" in path_fn
+    assert "V ${y+h*.42} H ${x+w*.18}" in path_fn
+    # Old inverted geometry is gone.
+    assert "V ${y+h*.58} H ${x+w*.82}" not in path_fn
     assert "const rot=(facing-90)" not in HTML
     # Serial pill is separate and stays upright; centre label stays.
     assert "seat-serial-wrap" in HTML
