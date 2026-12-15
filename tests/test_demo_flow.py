@@ -251,3 +251,27 @@ def test_customer_map_autofit_booked_taken_and_section_panels():
         assert marker in HTML, marker
     # zoom tune bar kept
     assert 'id="zoomSlider"' in HTML and "function setZoomPercent" in HTML
+
+
+def test_racing_theme_clustered_map_orientation_and_sticky_summary():
+    for marker in ["Racing-inspired professional theme",
+                   "--race-red:#e10600", "--race-orange:#ff7a1a",
+                   "linear-gradient(135deg,var(--race-red),var(--race-orange))",
+                   ".taskbar{background:rgba(5,13,29,.96);border-bottom:2px solid var(--race-red)}",
+                   ".analytics-bar .stat{", "border-top:3px solid var(--race-orange)",
+                   ".el-hero{background:linear-gradient(135deg,#07142a",
+                   'class="seat-map-shell"', 'class="orientation-bar"',
+                   "▲ Screen / Track this way",
+                   "Orientation guide only — seats are shown from the approved recognised layout.",
+                   ".booking-bar{position:sticky;bottom:0",
+                   'id="publicLegend"', "publicLegend", 'class="tier-price"',
+                   "medianSeatSize(seats)*0.95",
+                   "function enlargedSeat(s,cls,fill,title,scale=1.22)",
+                   ".customer-seat.chosen{fill:#22c55e!important",
+                   ".customer-seat.booked{fill:#94a3b8!important",
+                   "Booked / Taken", 'id="zoomSlider"',
+                   "seatShape:'polygon'"]:
+        assert marker in HTML, marker
+    # orientation guide appears on both customer and public maps
+    assert HTML.count("▲ Screen / Track this way") == 2
+    assert HTML.count('class="seat-map-shell"') == 2

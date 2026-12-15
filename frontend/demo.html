@@ -118,6 +118,43 @@ body.simple-landing .site-header{justify-content:space-between}
 .legend{align-items:center}
 .legend-swatch{width:18px;height:18px;border-radius:5px;display:inline-grid;place-items:center;margin-right:7px;vertical-align:-4px;color:#334155;font-weight:900;font-size:13px;line-height:1;border:1px solid rgba(15,58,92,.25)}
 .zoom-bar{display:flex;align-items:center;gap:8px;margin-left:auto}.zoom-bar input[type=range]{width:180px;accent-color:var(--accent)}.zoom-bar .btn{padding:6px 12px}
+
+/* Racing-inspired professional theme + clustered booking map (original design; reference structure/feel only) */
+:root{--bg:#050d1d;--panel:#0a1830;--panel2:#0e2140;--line:#23406a;--accent:#f97316;--accent2:#dc2626;--race-red:#e10600;--race-orange:#ff7a1a}
+body{background:radial-gradient(1000px 560px at 12% -10%,rgba(225,6,0,.28),transparent 55%),radial-gradient(900px 520px at 96% 0,rgba(249,115,22,.22),transparent 52%),linear-gradient(180deg,#07142a,var(--bg))}
+.logo{background:linear-gradient(135deg,var(--race-red),var(--race-orange));color:#fff;box-shadow:0 10px 26px rgba(225,6,0,.35)}
+.btn.primary{background:linear-gradient(135deg,var(--race-red),var(--race-orange));color:#fff;box-shadow:0 12px 28px rgba(225,6,0,.28)}
+.btn:hover{border-color:var(--race-orange)}
+.taskbar{background:rgba(5,13,29,.96);border-bottom:2px solid var(--race-red)}
+.taskbar nav a:hover,.taskbar nav a.active{border-color:var(--race-orange);background:rgba(249,115,22,.16)}
+.organiser-status{background:rgba(249,115,22,.1)}
+.analytics-bar .stat{background:linear-gradient(160deg,rgba(225,6,0,.16),rgba(14,33,64,.92) 55%);border-top:3px solid var(--race-orange)}
+.step.active{background:linear-gradient(135deg,var(--race-red),var(--race-orange));color:#fff}
+.chip.active,.session-tab.active{background:rgba(249,115,22,.18);border-color:var(--race-orange)}
+.eyebrow{color:#ffb37a}.date-badge{background:rgba(249,115,22,.14);border-color:rgba(249,115,22,.55);color:#ffd7ba}
+.event-card,.category-tile{background:linear-gradient(150deg,rgba(225,6,0,.24),rgba(14,33,64,.94) 58%);border-color:rgba(255,122,26,.4)}
+.event-visual{background:radial-gradient(circle at 50% 55%,transparent 0 34px,rgba(255,122,26,.85) 35px 38px,transparent 39px),radial-gradient(circle at 50% 55%,transparent 0 62px,rgba(225,6,0,.85) 63px 67px,transparent 68px),linear-gradient(145deg,#13294d,#3b0a12)}
+.ticket-card.active,.ticket-line.active,.tier-btn.active,.shape-btn.active,.theme-btn.active{border-color:var(--race-orange);box-shadow:0 0 0 3px rgba(249,115,22,.16)}
+input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
+.zoom-bar input[type=range]{accent-color:var(--race-orange)}
+/* Landing hero accent */
+.event-landing{--landing-accent:#e10600}
+.el-hero{background:linear-gradient(135deg,#07142a 0%,#12294d 58%,#4a0d12 100%);color:#fff}
+.el-hero .el-sub{color:#dbe7f5}.el-hero .el-meta{color:#ffd7ba}
+.el-register{background:linear-gradient(135deg,var(--race-red),var(--race-orange));border-radius:999px;box-shadow:0 14px 30px rgba(225,6,0,.32)}
+.el-contact{background:#050d1d}
+/* Clustered fit-to-screen seat map */
+.seat-map-shell{background:#fff;border:1px solid #d7e5f2;border-radius:20px;overflow:hidden}
+.orientation-bar{display:flex;align-items:center;gap:12px;padding:12px 18px 4px;color:#334155;font-weight:900;letter-spacing:.12em;font-size:12px;text-transform:uppercase}
+.orientation-bar::before,.orientation-bar::after{content:"";height:5px;flex:1;border-radius:999px;background:linear-gradient(90deg,transparent,#f97316,#e10600,#f97316,transparent)}
+.orientation-note{text-align:center;color:#7c8da1;font-size:12px;padding:0 18px 8px}
+.seat-map-shell .customer-map{border:0;border-radius:0;max-height:560px;min-height:300px}
+.section-panel{fill:#f1f6fb;stroke:#d3e2ef}
+.row-guide{stroke:#dbe7f2}
+.customer-seat{stroke-width:1.1}
+.booking-bar{position:sticky;bottom:0;z-index:6;box-shadow:0 -12px 28px rgba(5,13,29,.35)}
+.legend .tier-price{font-weight:800;color:#dbeafe}
+@media(max-width:640px){.seat-map-shell .customer-map{max-height:480px}.orientation-bar{font-size:10px;padding:10px 10px 2px}}
 </style></head>
 <body>
 <header class="taskbar" id="taskbar">
@@ -157,7 +194,7 @@ body.simple-landing .site-header{justify-content:space-between}
  <div class="top" style="margin-top:28px"><div><h2 id="customerEventTitle">Register</h2><p id="customerEventMeta"></p></div></div>
  <section class="card panel"><h3>1. Choose your ticket</h3><p>Pick a ticket type. You will choose your seat next.</p><div class="ticket-table" id="customerTickets"></div>
  <div class="grid2"><div class="field"><label>Quantity</label><input type="number" id="customerQty" value="1" min="1" max="10"></div><div class="field"><label>Selected seats</label><input id="customerSeatSummary" readonly value="No seat selected yet"></div></div></section>
- <section class="card" style="margin-top:16px"><div class="card-head"><div><h3>2. Choose your seat</h3><p id="customerMapHint">Choose a ticket type first.</p></div></div><svg class="customer-map" id="customerMap" viewBox="0 0 1100 700"></svg><div class="legend" id="customerLegend"></div><div class="booking-bar" id="bookingBar"><div id="bookingSummary">Select a ticket type and seat(s) to continue.</div><button class="btn primary" id="bookingContinueBtn">Continue →</button></div></section>
+ <section class="card" style="margin-top:16px"><div class="card-head"><div><h3>2. Choose your seat</h3><p id="customerMapHint">Choose a ticket type first.</p></div></div><div class="seat-map-shell"><div class="orientation-bar">▲ Screen / Track this way</div><div class="orientation-note">Orientation guide only — seats are shown from the approved recognised layout.</div><svg class="customer-map" id="customerMap" viewBox="0 0 1100 700" role="img" aria-label="Seat layout"></svg></div><div class="legend" id="customerLegend"></div><div class="booking-bar" id="bookingBar"><div id="bookingSummary">Select a ticket type and seat(s) to continue.</div><button class="btn primary" id="bookingContinueBtn">Continue →</button></div></section>
  <section class="card panel" id="registrationDetails" style="margin-top:16px"><h3>3. Your details</h3><p>Your name, phone and email.</p><div class="grid3"><div class="field"><label>Full name *</label><input id="customerName" autocomplete="name" placeholder="Your name"></div><div class="field"><label>Phone number *</label><input id="customerPhone" type="tel" autocomplete="tel" placeholder="+91 98765 43210"></div><div class="field"><label>Email *</label><input id="customerEmail" type="email" autocomplete="email" placeholder="you@example.com"></div></div>
  <div class="summary" id="customerSummary"></div><button class="btn primary full" id="confirmRegistrationBtn" style="margin-top:14px">Confirm Registration</button><div id="registrationSuccess" style="margin-top:14px"></div></section>
 </div></section>
@@ -298,8 +335,9 @@ body.simple-landing .site-header{justify-content:space-between}
 <section class="card panel"><h3>1. Choose your ticket</h3><div id="publicCategories" class="ticket-cards"></div></section>
 <section class="card panel" style="margin-top:16px"><h3>2. Choose your seat</h3>
 <p class="legend" style="padding:0;border:0"><span><i class="legend-swatch" style="background:#38bdf8"></i>Available</span><span><i class="legend-swatch" style="background:#22c55e;color:#fff">✓</i>Selected</span><span><i class="legend-swatch" style="background:#94a3b8">✕</i>Booked / Taken</span></p>
-<svg id="publicSeatMap" class="customer-map" role="img" aria-label="Seat layout"></svg>
-<p id="publicSeatSummary">Select a ticket, then tap available seats.</p></section>
+<div class="seat-map-shell"><div class="orientation-bar">▲ Screen / Track this way</div><div class="orientation-note">Orientation guide only — seats are shown from the approved recognised layout.</div><svg id="publicSeatMap" class="customer-map" role="img" aria-label="Seat layout"></svg></div>
+<div class="legend" id="publicLegend"></div>
+<div class="booking-bar"><div id="publicSeatSummary">Select a ticket, then tap available seats.</div><span style="color:var(--muted)">No payment — confirm below</span></div></section>
 <section class="card panel" style="margin-top:16px"><h3>3. Your details</h3>
 <div class="grid3"><div class="field"><label>Full name *</label><input id="publicName" autocomplete="name"></div>
 <div class="field"><label>Phone *</label><input id="publicPhone" type="tel" autocomplete="tel"></div>
@@ -336,7 +374,7 @@ function seatBounds(seats){let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-
  return isFinite(minX)?{minX,minY,maxX,maxY,width:Math.max(1,maxX-minX),height:Math.max(1,maxY-minY)}:null}
 function medianSeatSize(seats){const sizes=seats.map(s=>Math.min(s.bbox.width,s.bbox.height)).filter(v=>v>0).sort((a,b)=>a-b);return sizes.length?sizes[Math.floor(sizes.length/2)]:20}
 function fittedSeatViewBox(svg,seats){const b=seatBounds(seats);if(!b)return null;
- const pad=Math.max(medianSeatSize(seats)*1.6,Math.max(b.width,b.height)*0.045);
+ const pad=Math.max(medianSeatSize(seats)*0.95,Math.max(b.width,b.height)*0.025);
  const x=b.minX-pad,y=b.minY-pad,w=b.width+pad*2,h=b.height+pad*2;
  svg.setAttribute('viewBox',`${x} ${y} ${w} ${h}`);svg.setAttribute('preserveAspectRatio','xMidYMid meet');
  svg.style.aspectRatio=`${w} / ${h}`;return{...b,pad,viewWidth:w,viewHeight:h}}
@@ -351,7 +389,7 @@ function rowGuides(seats){const rows=new Map();
  seats.forEach(s=>{const key=`${s.section_id||s.section_name||''}|${s.row_index??''}`;if(!rows.has(key))rows.set(key,[]);rows.get(key).push(s)});
  return [...rows.values()].filter(r=>r.length>1).map(r=>{const pts=r.map(seatCentre).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   return `<polyline class="row-guide" points="${pts.map(pt=>pt.join(',')).join(' ')}"/>`}).join('')}
-function enlargedSeat(s,cls,fill,title,scale=1.38){const c=seatCentre(s);
+function enlargedSeat(s,cls,fill,title,scale=1.22){const c=seatCentre(s);
  return `<g transform="translate(${c[0]} ${c[1]}) scale(${scale}) translate(${-c[0]} ${-c[1]})">${seatShapeElement({...s,centre:c},cls,fill,title)}</g>`}
 function bookedMark(s){const c=seatCentre(s),r=Math.min(s.bbox.width,s.bbox.height)*0.34,w=Math.max(1.6,Math.min(s.bbox.width,s.bbox.height)*0.15);
  return `<path class="seat-mark booked-x" stroke-width="${w}" d="M ${c[0]-r} ${c[1]-r} L ${c[0]+r} ${c[1]+r} M ${c[0]+r} ${c[1]-r} L ${c[0]-r} ${c[1]+r}"/>`}
@@ -675,7 +713,7 @@ renderCustomerMap=function(){const svg=$('customerMap');if(!state.layout){svg.in
   if(flow.customerSeats.has(seat.seat_id))flow.customerSeats.delete(seat.seat_id);
   else{if(flow.customerSeats.size>=qty)return toast(`You selected ${qty} ticket(s); increase quantity to add more seats`);flow.customerSeats.add(seat.seat_id)}
   renderCustomerMap();updateCustomerSummary()});
- $('customerLegend').innerHTML=seatMapLegend(sortedTierEntries().map(([n,tt])=>`<span><i class="dot" style="background:${esc(themeColor(n))}"></i>${esc(n)} ${money(tt.price)}</span>`).join(''))};
+ $('customerLegend').innerHTML=seatMapLegend(sortedTierEntries().map(([n,tt])=>`<span class="tier-price"><i class="dot" style="background:${esc(themeColor(n))}"></i>${esc(n)} ${money(tt.price)}</span>`).join(''))};
 updateCustomerSummary=function(){const t=selectedTicket(),seats=state.seats.filter(s=>flow.customerSeats.has(s.seat_id)),qty=Math.max(1,+$('customerQty').value||1);
  const total=seats.reduce((a,s)=>a+s.price,0);
  $('customerSeatSummary').value=seats.length?seats.map(s=>`${s.section_name} ${s.display_code}`).join(', '):'Select seats on the layout';
@@ -810,6 +848,7 @@ function renderPublicSeats(){
   if(publicBooking.category.tier&&seat.tier!==publicBooking.category.tier)return toast('That seat is not in your ticket category');
   publicBooking.selected.has(seat.seat_key)?publicBooking.selected.delete(seat.seat_key):publicBooking.selected.add(seat.seat_key);
   renderPublicSeats()});
+ $('publicLegend').innerHTML=seatMapLegend((publicBooking.categories||[]).map(c=>`<span class="tier-price"><i class="dot" style="background:${esc(themeColor(c.tier))}"></i>${esc(c.name)} ${money(c.price)}</span>`).join(''));
  const total=publicBooking.category?publicBooking.selected.size*publicBooking.category.price:0;
  $('publicSeatSummary').textContent=publicBooking.selected.size?
   `${publicBooking.selected.size} seat(s) selected · Total ${money(total)}`:'Select a ticket, then tap available seats.'}
