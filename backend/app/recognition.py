@@ -8,6 +8,8 @@ from typing import Any
 import cv2
 import numpy as np
 
+from .heading_ocr import extract_heading_ocr
+
 
 def _round(value: float, digits: int = 3) -> float:
     return round(float(value), digits)
@@ -719,6 +721,7 @@ def _assign_text(seats: list[dict[str, Any]], extraction: dict[str, Any], scale:
     # Heading: prominent text near the top, excluding obvious seat labels.
     top_words = [w for w in words if w["y"] < height * 0.18 and len(w["text"]) > 2]
     heading = None
+    heading_bbox = None
     if top_words:
         lines: dict[int, list[dict[str, Any]]] = defaultdict(list)
         for word in top_words:
@@ -728,9 +731,13 @@ def _assign_text(seats: list[dict[str, Any]], extraction: dict[str, Any], scale:
             text = " ".join(w["text"] for w in sorted(line, key=lambda w: w["x"]))
             score = max(w["h"] for w in line) * 3 + len(text)
             if not re.search(r"\b(stage|screen|pitch|track|legend|exit|entrance)\b", text, re.I):
-                scored_lines.append((score, text))
+                bbox = {"x": _round(min(w["x"] for w in line), 2), "y": _round(min(w["y"] for w in line), 2),
+                        "width": _round(max(w["x"] + w["w"] for w in line) - min(w["x"] for w in line), 2),
+                        "height": _round(max(w["y"] + w["h"] for w in line) - min(w["y"] for w in line), 2)}
+                scored_lines.append((score, text, bbox))
         if scored_lines:
-            heading = max(scored_lines)[1][:100]
+            _, heading, heading_bbox = max(scored_lines, key=lambda item: item[0])
+            heading = heading[:100]
     venue_keywords = {
         "theatre": r"theatre|theater|auditorium|stage",
         "stadium": r"stadium|pitch|football|stand",
@@ -741,7 +748,7 @@ def _assign_text(seats: list[dict[str, Any]], extraction: dict[str, Any], scale:
     }
     all_text = " ".join(w["text"] for w in words).lower()
     venue_type = next((name for name, pattern in venue_keywords.items() if re.search(pattern, all_text)), "fixed_seating_venue")
-    return {"heading": heading, "venue_type": venue_type, "embedded_words": len(words)}
+    return {"heading": heading, "heading_bbox": heading_bbox, "venue_type": venue_type, "embedded_words": len(words)}
 
 
 def build_recognised_layout(
@@ -809,11 +816,23 @@ def build_recognised_layout(
         _assign_rows(seats)
         _assign_sections(seats, width, height)
     text_info = _assign_text(seats, extraction, render_scale, width, height)
-    heading = text_info["heading"] or re.sub(r"[_-]+", " ", re.sub(r"\.[^.]+$", "", original_filename)).strip().title() or "Uploaded Seating Plan"
+    # Heading: embedded PDF text first; OCR the rendered page/image next
+    # (Canva PDFs/images often have no embedded text); filename last.
+    ocr_info = {"available": False, "heading": None, "bbox": None, "confidence": None, "attempts": 0}
+    if not text_info["heading"]:
+        try:
+            ocr_info = extract_heading_ocr(rgb)
+        except Exception:
+            ocr_info = {"available": False, "heading": None, "bbox": None, "confidence": None, "attempts": 0}
+    heading = text_info["heading"] or ocr_info.get("heading") or re.sub(r"[_-]+", " ", re.sub(r"\.[^.]+$", "", original_filename)).strip().title() or "Uploaded Seating Plan"
+    heading_bbox = text_info.get("heading_bbox") or ocr_info.get("bbox")
+    heading_status = ("embedded_pdf_text" if text_info["heading"]
+                      else "ocr_tesseract" if ocr_info.get("heading")
+                      else "filename_fallback_editable")
     is_stadium = bool(circular) and (
         text_info["venue_type"] == "stadium"
         or "stadium" in original_filename.lower()
-        or "stadium" in (text_info["heading"] or "").lower()
+        or "stadium" in heading.lower()
         or len(seats) >= 700
     )
     if is_stadium:
@@ -823,7 +842,11 @@ def build_recognised_layout(
     return {
         "source": source,
         "heading": heading,
-        "heading_status": "embedded_pdf_text" if text_info["heading"] else "filename_fallback_editable",
+        "heading_status": heading_status,
+        "heading_source": heading_status,
+        "heading_bbox": heading_bbox,
+        "heading_location": heading_bbox,
+        "heading_confidence": ocr_info.get("confidence"),
         "venue_type": ("circular_stadium" if is_stadium else "circular_arena") if circular else text_info["venue_type"],
         "layout_geometry": layout_geometry,
         "circular_centre": circular["centre"] if circular else None,
@@ -838,6 +861,9 @@ def build_recognised_layout(
             **diagnostics,
             "pdf_vector_seat_candidates": len(vector_seats),
             "embedded_words": text_info["embedded_words"],
+            "heading_ocr_available": bool(ocr_info.get("available")),
+            "heading_ocr_attempts": ocr_info.get("attempts", 0),
+            "heading_confidence": ocr_info.get("confidence"),
             "chosen_source": source,
             "layout_geometry": layout_geometry,
             "angular_coverage": circular["angular_coverage"] if circular else None,
@@ -850,6 +876,7 @@ def build_recognised_layout(
         "limitations": [
             "Seats are recognised from the uploaded file geometry; low-score seats remain in the review queue.",
             "Labels without embedded PDF text are marked unknown. Display codes are inferred positions, not original labels.",
+            "Heading is read from embedded PDF text or OCR of the uploaded page/image when possible; it remains editable for correction.",
             "Tier and price are user-configured after recognition; they are not read from the plan unless separately confirmed.",
         ],
     }

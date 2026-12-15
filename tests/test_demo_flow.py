@@ -275,3 +275,11 @@ def test_racing_theme_clustered_map_orientation_and_sticky_summary():
     # orientation guide appears on both customer and public maps
     assert HTML.count("▲ Screen / Track this way") == 2
     assert HTML.count('class="seat-map-shell"') == 2
+
+
+def test_recognised_heading_ocr_display_and_edit():
+    html = Path("frontend/demo.html").read_text()
+    assert "headingInputCheck" in html
+    assert "Recognised heading (editable)" in html
+    assert "ocr_tesseract" in html
+    assert "Heading read by OCR from your plan" in html
