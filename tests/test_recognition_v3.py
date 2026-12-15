@@ -112,3 +112,24 @@ def test_circular_stadium_bowl_rings_sections_and_tiers(rx0, ry0, sections):
     assert layout["section_count"] >= sections - 1
     assert layout["diagnostics"]["bowl_tier_count"] == 2
     assert {seat["bowl_tier"] for seat in layout["seats"]} == {1, 2}
+
+
+def test_sparse_round_grandstand_uses_rings_not_rows():
+    """A simple ~50-seat round grandstand must read as rings, not rows."""
+    import math
+
+    img = np.full((1200, 1600, 3), 255, dtype=np.uint8)
+    cv2.ellipse(img, (800, 650), (210, 210), 0, 0, 360, (235, 242, 248), -1)
+    total = 0
+    for ring, count in enumerate([12, 16, 22]):
+        radius = 300 + ring * 95
+        for j in range(count):
+            angle = 2 * math.pi * j / count - math.pi / 2 + (0.12 if ring % 2 else 0)
+            x, y = int(800 + radius * math.cos(angle)), int(650 + radius * math.sin(angle))
+            cv2.rectangle(img, (x - 27, y - 20), (x + 27, y + 20), (20, 100, 190), -1)
+            cv2.rectangle(img, (x - 27, y - 20), (x + 27, y + 20), (20, 20, 20), 2)
+            total += 1
+    layout = recognise(img, "round_grandstand.png")
+    assert layout["layout_geometry"] in {"circular_rings", "circular_stadium_rings"}
+    assert layout["row_count"] == 3
+    assert abs(layout["seat_count"] - total) <= 2

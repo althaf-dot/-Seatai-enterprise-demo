@@ -441,7 +441,14 @@ def _circular_geometry(seats: list[dict[str, Any]], width: int, height: int) -> 
             segments.append((int(counts[start:last + 1].sum()), start, last))
         if not segments:
             return lo, hi
-        _, seg_lo, seg_hi = max(segments)
+        seg_count, seg_lo, seg_hi = max(segments)
+        if seg_count < len(values) * 0.7:
+            # Sparse bowl (few dozen seats): seat columns/rows are separated
+            # by empty projection gaps, so the "largest segment" is only part
+            # of the bowl and its centre would be badly offset. Title/legend
+            # false detections are a small minority, so a segment holding
+            # under 70% of seats is the bowl itself splitting, not a title.
+            return tuple(float(v) for v in np.percentile(values, [0.2, 99.8]))
         members = values[(values >= bins[seg_lo]) & (values <= bins[min(seg_hi + 1, len(bins) - 1)])]
         return tuple(float(v) for v in np.percentile(members, [0.2, 99.8]))
 
@@ -490,6 +497,20 @@ def _circular_geometry(seats: list[dict[str, Any]], width: int, height: int) -> 
             bin_inner.append(float(np.percentile(members, 4)))
             bin_outer.append(float(np.percentile(members, 96)))
             bin_angles.append((lo + hi) / 2)
+    if len(bin_angles) < 12:
+        # Sparse bowls (e.g. a simple ~50-seat round grandstand) rarely put
+        # 3 seats in one 5-degree bin, so the dense fit above has nothing to
+        # fit and the bowl fell back to horizontal rows. Use wider sectors
+        # and each sector's innermost/outermost seat instead; the robust
+        # log-radius fit tolerates sectors missing an inner-ring seat.
+        bin_inner, bin_outer, bin_angles = [], [], []
+        for bin_index in range(24):
+            lo, hi = -math.pi + bin_index * math.pi / 12, -math.pi + (bin_index + 1) * math.pi / 12
+            members = pixel_radii[(pixel_angles >= lo) & (pixel_angles < hi)]
+            if len(members) >= 2:
+                bin_inner.append(float(members.min()))
+                bin_outer.append(float(members.max()))
+                bin_angles.append((lo + hi) / 2)
     inner_a, inner_b = _fit_ellipse_axes(bin_inner, bin_angles)
     outer_a, outer_b = _fit_ellipse_axes(bin_outer, bin_angles)
     # Keep fitted ellipses sane relative to the robust seat-cloud extent.
@@ -513,7 +534,10 @@ def _circular_geometry(seats: list[dict[str, Any]], width: int, height: int) -> 
     inner_hole = float(np.median(r_inner / np.maximum(1.0, r_outer)))
     normalised = np.hypot(dx / axis_x, dy / axis_y)
     seat_hole = float(np.percentile(normalised, 5)) / max(0.01, float(np.percentile(normalised, 95)))
-    if angular_coverage < 0.58 or inner_hole < 0.22 or seat_hole < 0.30:
+    # A filled rectangular grid puts many seats in the corners (normalised
+    # radius well past the fitted ellipse); a bowl's seats stay on/inside it.
+    corner_fraction = float(np.mean(normalised > 1.15))
+    if angular_coverage < 0.58 or inner_hole < 0.22 or seat_hole < 0.30 or corner_fraction > 0.12:
         return None
     median_size = float(np.median([max(s["bbox"]["width"], s["bbox"]["height"]) for s in seats]))
     for idx in range(len(seats)):
