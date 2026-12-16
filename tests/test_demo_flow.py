@@ -473,3 +473,29 @@ def test_background_matches_input_inner_fit_aisles_preserved():
     for order in ["sectionPanels(disp)+rowGuides(disp)+centreStage(disp)",
                   "sectionPanels(seats)+rowGuides(seats)+centreStage(seats)"]:
         assert order in HTML
+
+
+def test_alignment_alternate_sequence_and_column_selection():
+    # Serial position is authoritative: ensureSeatSerials rewrites
+    # position_in_row/column_index so alternate/column patterns follow the
+    # visible serial sequence one-after-another, never stale positions.
+    assert "x.position_in_row=per[r];x.column_index=per[r]" in HTML
+    assert "function seatPosition(s)" in HTML
+    assert "seats=state.seats.filter(s=>seatPosition(s)%2===1)" in HTML
+    assert "case 'odd_positions':return seatPosition(s)%2===1" in HTML
+    assert "Alternate seats (one-after-one, odd serials)" in HTML
+    # Alternate rings/rows by ring/row group order, not raw row_index.
+    assert "keys.indexOf(ringRowKey(s))%2===0" in HTML
+    # Column / Position selection visible in Design step 1.
+    assert 'id="columnButtons"' in HTML
+    assert "function selectColumn(pos)" in HTML
+    assert "function renderColumnButtons()" in HTML
+    assert "data-column=" in HTML
+    assert "same serial position in every" in HTML
+    # Parallel alignment: concentric equal-step rings, serial 1 at top,
+    # equal angular spacing; parallel rows with one shared column grid.
+    for marker in ["Parallel concentric rings", "stepRx", "rx=rx1+gi*stepRx",
+                   "-Math.PI/2+i*2*Math.PI/sorted.length",
+                   "Parallel rows + aligned columns", "colX", "stepY",
+                   "curveFit"]:
+        assert marker in HTML, marker

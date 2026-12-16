@@ -288,6 +288,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 <h4 style="margin:14px 0 6px">1. Select ring / row / seats</h4>
 <div style="font-size:13px;opacity:.85">Tap <span id="ringRowTitle">Ring 1, Ring 2 or Row 1</span>, or click seats on the clean layout.</div>
 <div class="ring-row-list" id="ringRowButtons"><span style="opacity:.75">Upload a plan to see rings/rows here.</span></div>
+<div style="font-size:13px;opacity:.85;margin-top:12px">Or select a <span id="columnTitle">column</span> — same serial position in every row/ring, in correct sequence.</div>
+<div class="ring-row-list" id="columnButtons" style="max-height:132px;overflow-y:auto"></div>
 <h4 style="margin:16px 0 6px">2. Choose ticket</h4>
 <div class="tiers" id="tierButtons"></div>
 <h4 style="margin:16px 0 6px">3. OK — apply</h4>
@@ -305,7 +307,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 <div class="notice" id="quickAssignBox"><strong>Bulk presets</strong> — pick a ticket above, then tap a method. <span id="quickAssignPreview"></span>
 <div class="grid2" style="margin-top:10px">
 <button class="btn" data-quick-assign="selected" type="button">Clicked / selected seats</button>
-<button class="btn" data-quick-assign="alternate_seats" type="button">Alternate seats (one-after-one)</button>
+<button class="btn" data-quick-assign="alternate_seats" type="button">Alternate seats (one-after-one, odd serials)</button>
 <button class="btn" data-quick-assign="alternate_rows" type="button">Alternate rings / rows</button>
 <button class="btn" data-quick-assign="section" type="button">Whole section</button>
 <button class="btn" data-quick-assign="whole" type="button">Whole layout</button>
@@ -400,7 +402,8 @@ const state={lastFile:null,layout:null,result:null,seats:[],selected:new Set(),s
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)}
 function money(v){return '₹'+Number(v||0).toLocaleString('en-IN')}
 
-function ensureSeatSerials(seats){if(!seats?.length)return seats;const ring=seats.some(x=>x.ring_index!=null);const ordered=[...seats].sort((a,b)=>{const ra=a.ring_index||a.row_index||1,rb=b.ring_index||b.row_index||1;if(ra!==rb)return ra-rb;if(ring&&a.angle_degrees!=null&&b.angle_degrees!=null)return ((a.angle_degrees+90)%360)-((b.angle_degrees+90)%360);return (a.position_in_row||0)-(b.position_in_row||0)||a.centre[0]-b.centre[0]});const per={};ordered.forEach((x,i)=>{const r=x.ring_index||x.row_index||1;per[r]=(per[r]||0)+1;x.serial_number=i+1;x.serial_code=`R${r}-${per[r]}`;if(!x.label)x.display_code=x.serial_code});return seats}
+function seatPosition(s){const m=/^R\d+-(\d+)$/.exec(s.serial_code||'');return m?+m[1]:(s.position_in_row||s.column_index||0)}
+function ensureSeatSerials(seats){if(!seats?.length)return seats;const ring=seats.some(x=>x.ring_index!=null);const ordered=[...seats].sort((a,b)=>{const ra=a.ring_index||a.row_index||1,rb=b.ring_index||b.row_index||1;if(ra!==rb)return ra-rb;if(ring&&a.angle_degrees!=null&&b.angle_degrees!=null)return ((a.angle_degrees+90)%360)-((b.angle_degrees+90)%360);return (a.position_in_row||0)-(b.position_in_row||0)||a.centre[0]-b.centre[0]});const per={};ordered.forEach((x,i)=>{const r=x.ring_index||x.row_index||1;per[r]=(per[r]||0)+1;x.serial_number=i+1;x.serial_code=`R${r}-${per[r]}`;x.position_in_row=per[r];x.column_index=per[r];x.position_parity=per[r]%2?'odd':'even';if(!x.label)x.display_code=x.serial_code});return seats}
 const seatThemes={midnight:{bg:'#0a1930',cleanBg:'#f8fafc',colors:{Platinum:'#f59e0b',Premium:'#a78bfa',Standard:'#38bdf8',Economy:'#34d399',VIP:'#f472b6'}},
 classic:{bg:'#e2e8f0',cleanBg:'#ffffff',colors:{Platinum:'#b45309',Premium:'#6d28d9',Standard:'#0369a1',Economy:'#047857',VIP:'#be185d'}},
 royal:{bg:'#1c1033',cleanBg:'#fff7ed',colors:{Platinum:'#facc15',Premium:'#e879f9',Standard:'#22d3ee',Economy:'#4ade80',VIP:'#fb7185'}}};
@@ -570,58 +573,71 @@ function cleanLayoutSeats(seats,ringLayout){
   /* Preserve the recognised oval aspect ratio on every ring: growing rx and
      ry by the same absolute step would turn an oval into a squarish bowl. */
   const aspect=Math.min(2.2,Math.max(0.55,(b.width-unit)/Math.max(1,b.height-unit)));
-  let prevRx=0,prevRy=0;
-  [...groups.entries()].sort((a,b2)=>a[0]-b2[0]).forEach(([ring,group])=>{
-   const pts=group.map(seatCentre);
-   let rx=Math.sqrt(2*pts.reduce((a,p)=>a+(p[0]-cx)**2,0)/pts.length);
-   let ry=Math.sqrt(2*pts.reduce((a,p)=>a+(p[1]-cy)**2,0)/pts.length);
-   rx=Math.max(rx,prevRx+unit*1.55,unit*1.2);ry=rx/aspect;
-   if(ry<prevRy+unit*1.05){ry=prevRy+unit*1.05;rx=ry*aspect}
-   prevRx=rx;prevRy=ry;
+  /* Parallel concentric rings: one shared centre, equal radial step between
+     rings, equal angular spacing, serial 1 at the top of every ring so the
+     series runs one-after-another clockwise and seats line up radially.
+     Preserve section/aisle gaps on partial arcs (span kept, never rotated or inverted against the uploaded plan). */
+  const ringGroups=[...groups.entries()].sort((a,b2)=>a[0]-b2[0]);
+  const fitted=ringGroups.map(([,group])=>{const pts=group.map(seatCentre);
+   return Math.sqrt(2*pts.reduce((a,p)=>a+(p[0]-cx)**2,0)/pts.length)});
+  const diffs=fitted.slice(1).map((v,i)=>v-fitted[i]).filter(v=>v>unit*0.6).sort((a,b2)=>a-b2);
+  const stepRx=Math.max(unit*1.55,diffs.length?diffs[Math.floor(diffs.length/2)]:unit*1.8);
+  const rx1=Math.max(fitted[0]||unit*1.2,unit*1.2);
+  ringGroups.forEach(([ring,group],gi)=>{
+   const rx=rx1+gi*stepRx,ry=rx/aspect;
    const sorted=[...group].sort((s1,s2)=>{
      const a1=Math.atan2(seatCentre(s1)[1]-cy,seatCentre(s1)[0]-cx);
      const a2=Math.atan2(seatCentre(s2)[1]-cy,seatCentre(s2)[0]-cx);
      return ((a1+Math.PI/2+2*Math.PI)%(2*Math.PI))-((a2+Math.PI/2+2*Math.PI)%(2*Math.PI))});
-   const circ=[...group].sort((s1,s2)=>Math.atan2(seatCentre(s1)[1]-cy,seatCentre(s1)[0]-cx)-Math.atan2(seatCentre(s2)[1]-cy,seatCentre(s2)[0]-cx));
-   const angles=circ.map(s=>Math.atan2(seatCentre(s)[1]-cy,seatCentre(s)[0]-cx));
-   let gapI=0,gapMax=-1;
-   angles.forEach((a,i)=>{const next=angles[(i+1)%angles.length]+(i===angles.length-1?2*Math.PI:0);
-     if(next-a>gapMax){gapMax=next-a;gapI=i}});
-   const full=gapMax<Math.PI*0.85;
-   const ordered=full?circ:circ.slice(gapI+1).concat(circ.slice(0,gapI+1));
-   const start=Math.atan2(seatCentre(ordered[0])[1]-cy,seatCentre(ordered[0])[0]-cx);
-   const span=full?2*Math.PI:(2*Math.PI-gapMax);
-   /* Preserve section/aisle gaps: cleaned spacing follows the input gap
-      proportions (smoothed), and absolute angles are kept so the layout
-      is never rotated or inverted against the uploaded plan. */
-   const gaps=ordered.map((s,i)=>{
-     if(i===ordered.length-1)return full?((angles[0]+2*Math.PI)-angles[angles.length-1]):0;
-     const a1=Math.atan2(seatCentre(s)[1]-cy,seatCentre(s)[0]-cx);
-     const a2=Math.atan2(seatCentre(ordered[i+1])[1]-cy,seatCentre(ordered[i+1])[0]-cx);
-     return (a2-a1+2*Math.PI)%(2*Math.PI)});
-   const medGap=[...gaps].filter(g=>g>0).sort((a,b2)=>a-b2)[Math.floor(gaps.filter(g=>g>0).length/2)]||span/Math.max(1,ordered.length);
-   const weights=gaps.map(g=>g>0?0.62+0.38*Math.min(3.2,Math.max(0.7,g/medGap)):0);
-   const totalW=weights.reduce((a,w)=>a+w,0)||1;
-   /* serial order: clockwise from top, independent of aisle start */
-   const serialOf=new Map(sorted.map((s,i)=>[s.seat_id,`R${ring}-${i+1}`]));
-   let acc=0;
-   ordered.forEach((s,i)=>{
-     const a=start+span*acc/totalW;acc+=weights[i];
-     out.push(cleanSeatCopy(s,cx+rx*Math.cos(a),cy+ry*Math.sin(a),unit,serialOf.get(s.seat_id)))})});
- }else{
-  groups.forEach(group=>{
-   const sorted=[...group].sort((s1,s2)=>(s1.position_in_row??0)-(s2.position_in_row??0)||seatCentre(s1)[0]-seatCentre(s2)[0]);
-   const pts=sorted.map(seatCentre),row=keyOf(sorted[0]);
-   const minX=Math.min(...pts.map(p=>p[0])),maxX=Math.max(...pts.map(p=>p[0]));
-   const span=Math.max(maxX-minX,(sorted.length-1)*unit*1.5),midX=(minX+maxX)/2;
-   const yAt=quadFitY(pts);
-   const dxs=sorted.map((s,i)=>i<sorted.length-1?Math.max(1,seatCentre(sorted[i+1])[0]-seatCentre(s)[0]):0);
-   const medDx=[...dxs].filter(v=>v>0).sort((a,b2)=>a-b2)[Math.floor(dxs.filter(v=>v>0).length/2)]||unit*1.5;
-   const weights=dxs.map(v=>v>0?0.62+0.38*Math.min(3.2,Math.max(0.7,v/medDx)):0);
-   const totalW=weights.reduce((a,w)=>a+w,0)||1;let acc=0;
+   const angs=sorted.map(s=>{const a=Math.atan2(seatCentre(s)[1]-cy,seatCentre(s)[0]-cx);
+     return -Math.PI/2+((a+Math.PI/2+2*Math.PI)%(2*Math.PI))});
+   const span=angs.length>1?angs[angs.length-1]-angs[0]:0;
+   const full=span>Math.PI*1.55;
    sorted.forEach((s,i)=>{
-     const x=sorted.length>1?midX-span/2+span*acc/totalW:midX;acc+=weights[i];
-     out.push(cleanSeatCopy(s,x,yAt(x),unit,`R${row}-${i+1}`))})});
+     const a=full?(-Math.PI/2+i*2*Math.PI/sorted.length)
+                 :(sorted.length>1?angs[0]+span*i/(sorted.length-1):angs[0]);
+     out.push(cleanSeatCopy(s,cx+rx*Math.cos(a),cy+ry*Math.sin(a),unit,`R${ring}-${i+1}`))})});
+ }else{
+  /* Parallel rows + aligned columns: within each section every row uses the
+     same column grid (same serial position = same x), the same shared curve
+     and an even row step, so rows stay parallel and columns line up in
+     correct series. Aisle gaps are kept as wider column boundaries, and
+     shorter rows stay centred so triangle/trapezoid shapes are preserved. */
+  const sections=new Map();
+  seats.forEach(s=>{const k=s.section_id||s.section_name||'';
+   if(!sections.has(k))sections.set(k,new Map());
+   const rows=sections.get(k),r=keyOf(s);
+   if(!rows.has(r))rows.set(r,[]);rows.get(r).push(s)});
+  sections.forEach(rowsMap=>{
+   const rowEntries=[...rowsMap.entries()].sort((a,b2)=>a[0]-b2[0])
+     .map(([row,group])=>[row,[...group].sort((s1,s2)=>
+       (s1.position_in_row??0)-(s2.position_in_row??0)||seatCentre(s1)[0]-seatCentre(s2)[0])]);
+   const all=rowEntries.flatMap(([,g])=>g),sb=seatBounds(all),scx=(sb.minX+sb.maxX)/2;
+   const dxs=[];rowEntries.forEach(([,g])=>g.forEach((s,i)=>{
+     if(i<g.length-1)dxs.push(seatCentre(g[i+1])[0]-seatCentre(s)[0])}));
+   const posDx=dxs.filter(v=>v>unit*0.4).sort((a,b2)=>a-b2);
+   const pitch=Math.max(unit*1.18,posDx.length?posDx[Math.floor(posDx.length/2)]:unit*1.5);
+   const maxCols=Math.max(...rowEntries.map(([,g])=>g.length));
+   const colX=[0];
+   for(let k=1;k<maxCols;k++){
+     const ratios=[];
+     rowEntries.forEach(([,g])=>{if(g.length>k)
+       ratios.push((seatCentre(g[k])[0]-seatCentre(g[k-1])[0])/pitch)});
+     ratios.sort((a,b2)=>a-b2);
+     const med=ratios.length?ratios[Math.floor(ratios.length/2)]:1;
+     colX.push(colX[k-1]+pitch*Math.min(3,Math.max(1,med>1.45?med:1)))}
+   const meanYs=rowEntries.map(([,g])=>g.reduce((a,s)=>a+seatCentre(s)[1],0)/g.length);
+   const yDiffs=meanYs.slice(1).map((v,i)=>v-meanYs[i]).filter(v=>v>unit*0.5).sort((a,b2)=>a-b2);
+   const stepY=Math.max(unit*1.35,yDiffs.length?yDiffs[Math.floor(yDiffs.length/2)]:unit*1.7);
+   const curvePts=[];rowEntries.forEach(([,g],ri)=>g.forEach(s=>
+     curvePts.push([seatCentre(s)[0]-scx,seatCentre(s)[1]-meanYs[ri]])));
+   const curveFit=quadFitY(curvePts),curve0=curveFit(0);
+   rowEntries.forEach(([row,sorted],ri)=>{
+     const rowWidth=colX[sorted.length-1]||0,baseY=meanYs[0]+ri*stepY;
+     sorted.forEach((s,i)=>{
+       const x=scx-rowWidth/2+colX[i];
+       const bend=Math.max(-stepY*1.6,Math.min(stepY*1.6,curveFit(x-scx)-curve0));
+       out.push(cleanSeatCopy(s,x,baseY+bend,unit,`R${row}-${i+1}`))})})});
  }
  return out}
 function displaySeats(){return (!state.showSource&&state.cleanLayout)?cleanLayoutSeats(state.seats,isRingLayout()):state.seats}
@@ -685,7 +701,7 @@ const pasteZone=$('pasteDropZone');if(pasteZone){pasteZone.addEventListener('cli
 const choose2=$('chooseBtn2');if(choose2)choose2.onclick=choose;
 function patternSeats(){let pool=[...state.seats];const first=selectedSeats()[0];const scope=$('scopeSelect').value;if(scope==='section'&&first)pool=pool.filter(s=>s.section_id===first.section_id);if(scope==='row'&&first)pool=pool.filter(s=>s.row_index===first.row_index);
  const pattern=$('patternSelect').value;const start=Math.max(1,+$('gapStart').value||1),take=Math.max(1,+$('gapTake').value||1),skip=Math.max(0,+$('gapSkip').value||0);
- return pool.filter(s=>{switch(pattern){case 'row':return first&&s.row_index===first.row_index;case 'section':return first&&s.section_id===first.section_id;case 'alternate_odd_rows':return s.row_index%2===1;case 'alternate_even_rows':return s.row_index%2===0;case 'odd_positions':return s.position_in_row%2===1;case 'even_positions':return s.position_in_row%2===0;case 'every_2':return (s.position_in_row-1)%2===0;case 'every_3':return (s.position_in_row-1)%3===0;case 'custom_gap':{const pos=s.position_in_row-start;return pos>=0&&(pos%(take+skip))<take}case 'review':return s.review_status==='needs_review';default:return false}})}
+ return pool.filter(s=>{switch(pattern){case 'row':return first&&s.row_index===first.row_index;case 'section':return first&&s.section_id===first.section_id;case 'alternate_odd_rows':return s.row_index%2===1;case 'alternate_even_rows':return s.row_index%2===0;case 'odd_positions':return seatPosition(s)%2===1;case 'even_positions':return seatPosition(s)%2===0;case 'every_2':return (seatPosition(s)-1)%2===0;case 'every_3':return (seatPosition(s)-1)%3===0;case 'custom_gap':{const pos=seatPosition(s)-start;return pos>=0&&(pos%(take+skip))<take}case 'review':return s.review_status==='needs_review';default:return false}})}
 $('applyPatternBtn').onclick=()=>{if(!state.seats.length)return toast('Upload and recognise a plan first');const seats=patternSeats();state.selected=new Set(seats.map(s=>s.seat_id));syncEditor();render();toast(`${seats.length} seats selected by pattern`)};
 $('clearSelectionBtn').onclick=()=>{state.selected.clear();render()};
 $('applyTierBtn').onclick=()=>{const selected=selectedSeats();if(!selected.length)return toast('Select seats first');const name=$('tierName').value.trim()||'Standard',price=Math.max(0,+$('tierPrice').value||0);if(!tiers[name])tiers[name]={price,color:'#38bdf8'};tiers[name].price=price;selected.forEach(s=>{s.tier=name;s.price=price;s.status=$('statusSelect').value});function rerotate(extra){if(!state.lastFile||!state.layout)return toast('Upload a plan first');const next=((state.layout.orientation_degrees_applied||0)+extra)%360;handleFile(state.lastFile,next)}
@@ -1074,15 +1090,20 @@ function ringRowKey(s){return isRingLayout()?(s.ring_index??s.row_index):s.row_i
 function ringRowGroups(){const groups=new Map();state.seats.forEach(s=>{const k=ringRowKey(s);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s)});return [...groups.entries()].sort((a,b)=>a[0]-b[0])}
 function isRingLayout(){return !!(state.layout&&state.layout.layout_geometry&&state.layout.layout_geometry.includes('rings'))}
 function selectRingRow(rowIndex){const seats=state.seats.filter(s=>ringRowKey(s)===rowIndex);if(!seats.length)return;state.selected=new Set(seats.map(s=>s.seat_id));syncEditor();render();toast(`${isRingLayout()?'Ring':'Row'} ${rowIndex} selected — ${seats.length} seats. Now tap Apply tier.`)}
-function renderRingRowButtons(){const box=$('ringRowButtons');if(!box)return;const label=isRingLayout()?'Ring':'Row';const title=$('ringRowTitle');if(title)title.textContent=`Select ${label.toLowerCase()} / row`;if(!state.seats.length){box.innerHTML='<span style="opacity:.75">Upload a plan to see rings/rows here.</span>';return}
+function selectColumn(pos){const seats=state.seats.filter(s=>seatPosition(s)===pos);if(!seats.length)return;state.selected=new Set(seats.map(s=>s.seat_id));syncEditor();render();toast(`${isRingLayout()?'Position':'Column'} ${pos} selected — ${seats.length} seats (${seats.map(s=>s.serial_code).join(', ')}). Now choose a ticket and tap OK.`)}
+function renderColumnButtons(){const box=$('columnButtons');if(!box)return;const label=isRingLayout()?'Position':'Column';const title=$('columnTitle');if(title)title.textContent=label.toLowerCase()+' (same serial position in every '+(isRingLayout()?'ring':'row')+')';if(!state.seats.length){box.innerHTML='<span style="opacity:.75">Upload a plan to see columns here.</span>';return}
+ const maxPos=Math.max(...state.seats.map(seatPosition));
+ box.innerHTML=Array.from({length:maxPos},(_,i)=>i+1).map(pos=>{const seats=state.seats.filter(s=>seatPosition(s)===pos);const active=seats.length&&state.selected.size===seats.length&&seats.every(s=>state.selected.has(s.seat_id));return `<button type="button" class="ring-row-btn ${active?'active':''}" data-column="${pos}">${label} ${pos} <small>(${seats.length})</small></button>`}).join('');
+ box.querySelectorAll('[data-column]').forEach(b=>b.onclick=()=>selectColumn(+b.dataset.column))}
+function renderRingRowButtons(){const box=$('ringRowButtons');if(!box)return;const label=isRingLayout()?'Ring':'Row';const title=$('ringRowTitle');if(title)title.textContent=`Select ${label.toLowerCase()} / row`;renderColumnButtons();if(!state.seats.length){box.innerHTML='<span style="opacity:.75">Upload a plan to see rings/rows here.</span>';return}
  const groups=ringRowGroups();box.innerHTML=groups.map(([row,seats])=>{const active=state.selected.size===seats.length&&seats.every(s=>state.selected.has(s.seat_id));return `<button type="button" class="ring-row-btn ${active?'active':''}" data-ring-row="${row}">${label} ${row} <small>(${seats.length} seats)</small></button>`}).join('')+`<button type="button" class="ring-row-btn" data-ring-row="alternate">Alternate ${label.toLowerCase()}s</button>`;
  box.querySelectorAll('[data-ring-row]').forEach(b=>b.onclick=()=>{if(b.dataset.ringRow==='alternate'){const rows=groups.map(g=>g[0]);const seats=state.seats.filter(s=>rows.indexOf(ringRowKey(s))%2===0);state.selected=new Set(seats.map(s=>s.seat_id));syncEditor();render();toast(`Alternate ${label.toLowerCase()}s selected — ${seats.length} seats`)}else selectRingRow(+b.dataset.ringRow)})}
 function quickAssign(method){const rows=[...new Set(state.seats.map(s=>s.row_index))].sort((a,b)=>a-b);
  const n=Math.min(rows.length,Math.max(1,+$('quickRowCount').value||3));
  const first=selectedSeats()[0];let seats=[];
  if(method==='selected')seats=selectedSeats();
- else if(method==='alternate_seats')seats=state.seats.filter(s=>s.position_in_row%2===1);
- else if(method==='alternate_rows')seats=state.seats.filter(s=>rows.indexOf(s.row_index)%2===0);
+ else if(method==='alternate_seats')seats=state.seats.filter(s=>seatPosition(s)%2===1);
+ else if(method==='alternate_rows'){const keys=ringRowGroups().map(g=>g[0]);seats=state.seats.filter(s=>keys.indexOf(ringRowKey(s))%2===0)}
  else if(method==='front_rows')seats=state.seats.filter(s=>rows.slice(0,n).includes(s.row_index));
  else if(method==='back_rows')seats=state.seats.filter(s=>rows.slice(-n).includes(s.row_index));
  else if(method==='section')seats=first?state.seats.filter(s=>s.section_id===first.section_id):[];
