@@ -499,3 +499,14 @@ def test_alignment_alternate_sequence_and_column_selection():
                    "Parallel rows + aligned columns", "colX", "stepY",
                    "curveFit"]:
         assert marker in HTML, marker
+
+
+def test_selection_patterns_audit_custom_gap_and_ring_order():
+    # Every 3rd seat = positions 1,4,7,... per ring (screenshot-verified);
+    # custom gap 0/0/0 resets to defaults 1/1/1 instead of selecting all;
+    # row/alternate patterns use ring/row group order, not raw row_index.
+    assert "(seatPosition(s)-1)%3===0" in HTML
+    assert "if(!(start>=1)&&!(take>=1)&&!(skip>=1)){start=1;take=1;skip=1}" in HTML
+    assert "$('gapStart').value=start;$('gapTake').value=take;$('gapSkip').value=skip" in HTML
+    assert "rowOrder.indexOf(ringRowKey(s))%2===0" in HTML
+    assert "ringRowKey(s)===ringRowKey(first)" in HTML
