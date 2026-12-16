@@ -493,9 +493,9 @@ def test_alignment_alternate_sequence_and_column_selection():
     assert "data-column=" in HTML
     assert "same serial position in every" in HTML
     # Parallel alignment: concentric equal-step rings, serial 1 at top,
-    # equal angular spacing; parallel rows with one shared column grid.
+    # quadrant-aligned angular placement; parallel rows, shared column grid.
     for marker in ["Parallel concentric rings", "stepRx", "rx=rx1+gi*stepRx",
-                   "-Math.PI/2+i*2*Math.PI/sorted.length",
+                   "quadrantRingAngles(sorted.length)",
                    "Parallel rows + aligned columns", "colX", "stepY",
                    "curveFit"]:
         assert marker in HTML, marker
@@ -510,3 +510,31 @@ def test_selection_patterns_audit_custom_gap_and_ring_order():
     assert "$('gapStart').value=start;$('gapTake').value=take;$('gapSkip').value=skip" in HTML
     assert "rowOrder.indexOf(ringRowKey(s))%2===0" in HTML
     assert "ringRowKey(s)===ringRowKey(first)" in HTML
+
+
+def test_quadrant_ring_alignment_and_multi_select():
+    # Ring counts differ (14/16/20), so equal 360/count spacing offsets the
+    # seat behind on every ring. Quadrant-aligned placement puts a seat on
+    # every quadrant boundary (top/right/bottom/left) on every ring, evenly
+    # spaced within each quadrant, remainder to opposite quadrants first
+    # (14 -> 4/3/4/3), serial 1 at the top, counts/order unchanged.
+    for marker in ["function quadrantRingAngles(count)",
+                   "[0,2,1,3].slice(0,rem).forEach(q=>per[q]++)",
+                   "out.push((q+j/k)*Math.PI/2)",
+                   "-Math.PI/2+quadAngles[i]",
+                   "seat behind lines up radially"]:
+        assert marker in HTML, marker
+    # Multi-select: visible toggle in Design step 1 with selected count;
+    # plain click toggles many when on, Ctrl/Shift-click always adds/removes,
+    # then choose ticket -> OK assigns the selected seats.
+    for marker in ['id="multiSelectToggleBtn"', "Multi-select: Off",
+                   'id="multiSelectCount"', "0 selected",
+                   "multiSelect:false",
+                   "state.multiSelect=!state.multiSelect",
+                   "selectSeat(el.dataset.id,state.multiSelect||e.shiftKey||e.ctrlKey||e.metaKey)",
+                   "msc.textContent=`${selected.length} selected`",
+                   "click seats one by one"]:
+        assert marker in HTML, marker
+    # Toggle sits in Design step 1, before step 2 Choose ticket / OK.
+    assert HTML.index('id="multiSelectToggleBtn"') < HTML.index("2. Choose ticket")
+    assert HTML.index('id="multiSelectToggleBtn"') < HTML.index('id="bulkOkBtn"')
