@@ -491,7 +491,7 @@ def test_alignment_alternate_sequence_and_column_selection():
     assert "function selectColumn(pos)" in HTML
     assert "function renderColumnButtons()" in HTML
     assert "data-column=" in HTML
-    assert "same serial position in every" in HTML
+    assert "one connected line through every row/ring" in HTML
     # Parallel alignment: concentric equal-step rings, serial 1 at top,
     # perfectly even angular spacing; parallel rows, shared column grid.
     for marker in ["Parallel concentric rings", "stepRx", "rx=rx1+gi*stepRx",
@@ -566,3 +566,23 @@ def test_chain_select_replaces_pattern_as_main_selection():
     assert 'id="multiSelectToggleBtn"' in HTML
     # Pattern panel is collapsed under More options, after Design step 1.
     assert HTML.index("More options — pattern selection") > HTML.index('id="bulkOkBtn"')
+
+
+def test_position_column_is_connected_radial_line_not_same_serial():
+    # Rings have different counts (14/16/20), so the same serial sits at a
+    # different angle on each ring and higher Positions looked random.
+    # Position buttons follow the largest (usually outer) ring and each
+    # Position picks the nearest seat in every ring at that same angle,
+    # forming one connected radial line; rows pick the same x per section.
+    for marker in ["function columnSelectionMap()",
+                   "function columnSeats(pos)",
+                   "nearest seat in every ring at that angle",
+                   "radial line — nearest seat in every ring at that angle",
+                   "column (same x in every row)",
+                   "one connected line through every row/ring",
+                   "bestDist<=Math.PI/Math.max(1,group.length)*1.15",
+                   "if(best&&bestDist<=tol)map.get(idx+1).push(best)"]:
+        assert marker in HTML, marker
+    # Old same-serial column matching is gone.
+    assert "state.seats.filter(s=>seatPosition(s)===pos)" not in HTML
+    assert "same serial position in every" not in HTML

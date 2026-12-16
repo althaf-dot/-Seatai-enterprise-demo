@@ -291,7 +291,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--race-orange)}
 <div style="font-size:12px;opacity:.75">Chain on: click a seat to start, then drag (or touch-drag) through seats in any direction — ring, row, column or free path. Seats are added in order; click a selected seat to remove it; release to stop. Multi-select / Ctrl / Shift-click still work. Then choose a ticket and tap OK.</div>
 <div class="notice" id="chainSelectionList" style="margin-top:8px;max-height:88px;overflow-y:auto;line-height:1.65;font-size:13px;letter-spacing:.2px;word-break:break-word">Chain: no seats yet. Turn Chain select on and drag through seats.</div>
 <div class="ring-row-list" id="ringRowButtons"><span style="opacity:.75">Upload a plan to see rings/rows here.</span></div>
-<div style="font-size:13px;opacity:.85;margin-top:12px">Or select a <span id="columnTitle">column</span> — same serial position in every row/ring, in correct sequence.</div>
+<div style="font-size:13px;opacity:.85;margin-top:12px">Or select a <span id="columnTitle">column</span> — one connected line through every row/ring.</div>
 <div class="ring-row-list" id="columnButtons" style="max-height:132px;overflow-y:auto"></div>
 <h4 style="margin:16px 0 6px">2. Choose ticket</h4>
 <div class="tiers" id="tierButtons"></div>
@@ -1121,10 +1121,65 @@ function ringRowKey(s){return isRingLayout()?(s.ring_index??s.row_index):s.row_i
 function ringRowGroups(){const groups=new Map();state.seats.forEach(s=>{const k=ringRowKey(s);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s)});return [...groups.entries()].sort((a,b)=>a[0]-b[0])}
 function isRingLayout(){return !!(state.layout&&state.layout.layout_geometry&&state.layout.layout_geometry.includes('rings'))}
 function selectRingRow(rowIndex){const seats=state.seats.filter(s=>ringRowKey(s)===rowIndex);if(!seats.length)return;state.chainOrder=[];state.selected=new Set(seats.map(s=>s.seat_id));syncEditor();render();toast(`${isRingLayout()?'Ring':'Row'} ${rowIndex} selected — ${seats.length} seats. Now tap Apply tier.`)}
-function selectColumn(pos){const seats=state.seats.filter(s=>seatPosition(s)===pos);if(!seats.length)return;state.chainOrder=[];state.selected=new Set(seats.map(s=>s.seat_id));syncEditor();render();toast(`${isRingLayout()?'Position':'Column'} ${pos} selected — ${seats.length} seats (${seats.map(s=>s.serial_code).join(', ')}). Now choose a ticket and tap OK.`)}
-function renderColumnButtons(){const box=$('columnButtons');if(!box)return;const label=isRingLayout()?'Position':'Column';const title=$('columnTitle');if(title)title.textContent=label.toLowerCase()+' (same serial position in every '+(isRingLayout()?'ring':'row')+')';if(!state.seats.length){box.innerHTML='<span style="opacity:.75">Upload a plan to see columns here.</span>';return}
- const maxPos=Math.max(...state.seats.map(seatPosition));
- box.innerHTML=Array.from({length:maxPos},(_,i)=>i+1).map(pos=>{const seats=state.seats.filter(s=>seatPosition(s)===pos);const active=seats.length&&state.selected.size===seats.length&&seats.every(s=>state.selected.has(s.seat_id));return `<button type="button" class="ring-row-btn ${active?'active':''}" data-column="${pos}">${label} ${pos} <small>(${seats.length})</small></button>`}).join('');
+function columnSelectionMap(){
+ /* Position/Column = one connected line, not the same serial number.
+    Rings have different seat counts (e.g. 14/16/20), so the same serial
+    sits at a different angle on each ring and higher positions looked
+    random. Instead the buttons follow the largest (usually outer) ring,
+    and each Position picks the nearest seat in every ring at that same
+    angle, forming a radial line. Row layouts pick the seat at the same x
+    in every row (per section, so aisles/sections keep their own columns).
+    Serials and even spacing are unchanged. */
+ const map=new Map();if(!state.seats.length)return map;
+ const disp=displaySeats(),byId=new Map(disp.map(s=>[s.seat_id,s]));
+ const centreOf=s=>seatCentre(byId.get(s.seat_id)||s);
+ if(isRingLayout()){
+  const groups=ringRowGroups();
+  const ref=groups.reduce((a,g)=>g[1].length>a[1].length?g:a,groups[0])[1]
+   .slice().sort((a,b)=>seatPosition(a)-seatPosition(b));
+  const b=seatBounds(disp),cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2;
+  const angleOf=s=>{const c=centreOf(s);
+   return ((Math.atan2(c[1]-cy,c[0]-cx)+Math.PI/2)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)};
+  ref.forEach((refSeat,idx)=>{
+   const target=angleOf(refSeat),seats=[];
+   groups.forEach(([,group])=>{
+    let best=null,bestDist=Infinity;
+    group.forEach(s=>{let d=Math.abs(angleOf(s)-target);
+     d=Math.min(d,2*Math.PI-d);if(d<bestDist){bestDist=d;best=s}});
+    /* Nearest seat only if it truly lies on this radial line; a partial
+       arc that does not reach this angle contributes no seat. */
+    if(best&&bestDist<=Math.PI/Math.max(1,group.length)*1.15)seats.push(best)});
+   map.set(idx+1,seats)});
+ }else{
+  const sections=new Map();
+  state.seats.forEach(s=>{const k=s.section_id||s.section_name||'';
+   if(!sections.has(k))sections.set(k,new Map());
+   const rows=sections.get(k),r=s.row_index??1;
+   if(!rows.has(r))rows.set(r,[]);rows.get(r).push(s)});
+  const unit=medianSeatSize(state.seats);
+  sections.forEach(rows=>{
+   const rowGroups=[...rows.values()].map(g=>g.slice()
+     .sort((a,b)=>centreOf(a)[0]-centreOf(b)[0]));
+   const ref=rowGroups.reduce((a,g)=>g.length>a.length?g:a,rowGroups[0]);
+   const dxs=ref.slice(1).map((s,i)=>centreOf(s)[0]-centreOf(ref[i])[0])
+     .filter(v=>v>unit*0.4).sort((a,b)=>a-b);
+   const pitch=dxs.length?dxs[Math.floor(dxs.length/2)]:unit*1.5;
+   const tol=Math.max(unit*0.8,pitch*0.62);
+   ref.forEach((refSeat,idx)=>{
+    const targetX=centreOf(refSeat)[0];
+    if(!map.has(idx+1))map.set(idx+1,[]);
+    rowGroups.forEach(group=>{
+     let best=null,bestDist=Infinity;
+     group.forEach(s=>{const d=Math.abs(centreOf(s)[0]-targetX);
+      if(d<bestDist){bestDist=d;best=s}});
+     if(best&&bestDist<=tol)map.get(idx+1).push(best)})})});
+ }
+ return map}
+function columnSeats(pos){return columnSelectionMap().get(pos)||[]}
+function selectColumn(pos){const seats=columnSeats(pos);if(!seats.length)return;state.chainOrder=[];state.selected=new Set(seats.map(s=>s.seat_id));syncEditor();render();toast(`${isRingLayout()?'Position':'Column'} ${pos} selected — ${seats.length} seats in one ${isRingLayout()?'radial line':'column'} (${seats.map(s=>s.serial_code).join(', ')}). Now choose a ticket and tap OK.`)}
+function renderColumnButtons(){const box=$('columnButtons');if(!box)return;const label=isRingLayout()?'Position':'Column';const title=$('columnTitle');if(title)title.textContent=isRingLayout()?'position (radial line — nearest seat in every ring at that angle)':'column (same x in every row)';if(!state.seats.length){box.innerHTML='<span style="opacity:.75">Upload a plan to see columns here.</span>';return}
+ const columns=columnSelectionMap();
+ box.innerHTML=[...columns.entries()].map(([pos,seats])=>{const active=seats.length&&state.selected.size===seats.length&&seats.every(s=>state.selected.has(s.seat_id));return `<button type="button" class="ring-row-btn ${active?'active':''}" data-column="${pos}">${label} ${pos} <small>(${seats.length})</small></button>`}).join('');
  box.querySelectorAll('[data-column]').forEach(b=>b.onclick=()=>selectColumn(+b.dataset.column))}
 function renderRingRowButtons(){const box=$('ringRowButtons');if(!box)return;const label=isRingLayout()?'Ring':'Row';const title=$('ringRowTitle');if(title)title.textContent=`Select ${label.toLowerCase()} / row`;renderColumnButtons();if(!state.seats.length){box.innerHTML='<span style="opacity:.75">Upload a plan to see rings/rows here.</span>';return}
  const groups=ringRowGroups();box.innerHTML=groups.map(([row,seats])=>{const active=state.selected.size===seats.length&&seats.every(s=>state.selected.has(s.seat_id));return `<button type="button" class="ring-row-btn ${active?'active':''}" data-ring-row="${row}">${label} ${row} <small>(${seats.length} seats)</small></button>`}).join('')+`<button type="button" class="ring-row-btn" data-ring-row="alternate">Alternate ${label.toLowerCase()}s</button>`;
