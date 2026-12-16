@@ -493,9 +493,9 @@ def test_alignment_alternate_sequence_and_column_selection():
     assert "data-column=" in HTML
     assert "same serial position in every" in HTML
     # Parallel alignment: concentric equal-step rings, serial 1 at top,
-    # quadrant-aligned angular placement; parallel rows, shared column grid.
+    # perfectly even angular spacing; parallel rows, shared column grid.
     for marker in ["Parallel concentric rings", "stepRx", "rx=rx1+gi*stepRx",
-                   "quadrantRingAngles(sorted.length)",
+                   "evenRingAngles(sorted.length)",
                    "Parallel rows + aligned columns", "colX", "stepY",
                    "curveFit"]:
         assert marker in HTML, marker
@@ -512,18 +512,21 @@ def test_selection_patterns_audit_custom_gap_and_ring_order():
     assert "ringRowKey(s)===ringRowKey(first)" in HTML
 
 
-def test_quadrant_ring_alignment_and_multi_select():
-    # Ring counts differ (14/16/20), so equal 360/count spacing offsets the
-    # seat behind on every ring. Quadrant-aligned placement puts a seat on
-    # every quadrant boundary (top/right/bottom/left) on every ring, evenly
-    # spaced within each quadrant, remainder to opposite quadrants first
-    # (14 -> 4/3/4/3), serial 1 at the top, counts/order unchanged.
-    for marker in ["function quadrantRingAngles(count)",
-                   "[0,2,1,3].slice(0,rem).forEach(q=>per[q]++)",
-                   "out.push((q+j/k)*Math.PI/2)",
-                   "-Math.PI/2+quadAngles[i]",
-                   "seat behind lines up radially"]:
+def test_even_ring_spacing_neat_series_and_multi_select():
+    # Neat clean layout: full rings use perfectly even angular spacing
+    # (every gap exactly 360/count) so serials run in a clear clockwise
+    # series R1-1, R1-2, ... with no irregular quadrant gaps. Serial 1 at
+    # the top of every ring; equal radial step between concentric rings.
+    for marker in ["function evenRingAngles(count)",
+                   "i*2*Math.PI/Math.max(1,count)",
+                   "-Math.PI/2+evenAngles[i]",
+                   "perfectly even angular spacing",
+                   "neat clockwise series"]:
         assert marker in HTML, marker
+    assert "quadrantRingAngles" not in HTML
+    # Chain highlight neat and chain list readable.
+    assert ".seat.selected{stroke:#fff;stroke-width:3;" in HTML
+    assert "line-height:1.65;font-size:13px" in HTML
     # Multi-select: visible toggle in Design step 1 with selected count;
     # plain click toggles many when on, Ctrl/Shift-click always adds/removes,
     # then choose ticket -> OK assigns the selected seats.
