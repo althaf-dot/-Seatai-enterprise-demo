@@ -538,3 +538,28 @@ def test_quadrant_ring_alignment_and_multi_select():
     # Toggle sits in Design step 1, before step 2 Choose ticket / OK.
     assert HTML.index('id="multiSelectToggleBtn"') < HTML.index("2. Choose ticket")
     assert HTML.index('id="multiSelectToggleBtn"') < HTML.index('id="bulkOkBtn"')
+
+
+def test_chain_select_replaces_pattern_as_main_selection():
+    # Chain select is the prominent main selector in Design step 1: click a
+    # seat to start, drag/touch-drag through seats in any direction adding
+    # them in order, click a selected seat to remove it, release stops.
+    # Ring/row, position/column, individual and multi/Ctrl/Shift selection
+    # stay; pattern selection is demoted to More options.
+    for marker in ['id="chainSelectToggleBtn"', "Chain select: Off",
+                   'id="chainSelectionList"', "chainSelect:false",
+                   "chainOrder:[]", "function chainAdd(id)",
+                   "function chainRemove(id)", "function chainPointerDown(e,id)",
+                   "function chainPointerMove(e)", "function chainPointerUp()",
+                   "document.elementFromPoint(x,y)",
+                   "state.chainOrder.push(id)",
+                   "serials.join(' → ')",
+                   "More options — pattern selection"]:
+        assert marker in HTML, marker
+    # Chain toggle before Choose ticket / OK; ring/row + column still present.
+    assert HTML.index('id="chainSelectToggleBtn"') < HTML.index("2. Choose ticket")
+    assert HTML.index('id="chainSelectToggleBtn"') < HTML.index('id="bulkOkBtn"')
+    assert 'id="ringRowButtons"' in HTML and 'id="columnButtons"' in HTML
+    assert 'id="multiSelectToggleBtn"' in HTML
+    # Pattern panel is collapsed under More options, after Design step 1.
+    assert HTML.index("More options — pattern selection") > HTML.index('id="bulkOkBtn"')
