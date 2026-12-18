@@ -8,6 +8,8 @@ from typing import Any
 import cv2
 import numpy as np
 
+from .heading_ocr import extract_heading_ocr
+
 
 def _round(value: float, digits: int = 3) -> float:
     return round(float(value), digits)
@@ -187,6 +189,32 @@ def _score_candidates(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         if c["neighbours"] == 0 and len(candidates) > 12:
             continue
+        # Letters/digits are usually smaller than the repeated seat symbol,
+        # narrower or wider, and less filled than a seat glyph.  Reject
+        # that combination so heading/label letters are not counted as
+        # seats, while keeping genuine smaller accessible/VIP symbols
+        # that still look like filled seat shapes.
+        letter_like = (
+            size_ratio < 0.82
+            and c["cluster_support"] < 0.40
+            and c["fill"] < 0.86
+            and (c["fill"] < 0.72 or c["aspect"] < 0.9 or c["aspect"] > 1.25)
+        )
+        if letter_like:
+            c["rejected_reason"] = "letter_like"
+            continue
+        # Bold heading letters (O/C/D/Q) are almost seat-shaped but much
+        # smaller than the dominant seat symbol and lack its repeated-size
+        # cluster; merged letter pairs are wide, sparse and unclustered.
+        if (
+            (size_ratio < 0.68 and c["cluster_support"] < 0.40 and c["fill"] < 0.90)
+            or (c["cluster_support"] < 0.10 and c["fill"] < 0.70 and size_ratio < 1.05)
+        ):
+            c["rejected_reason"] = "heading_letter_like"
+            continue
+        if size_ratio < 0.5 and c["score"] < 0.8:
+            c["rejected_reason"] = "much_smaller_than_seat_symbol"
+            continue
         filtered.append(c)
     return sorted(filtered, key=lambda c: (c["cy"], c["cx"]))
 
@@ -321,7 +349,14 @@ def _choose_orientation(rgb: np.ndarray) -> tuple[np.ndarray, int, dict[str, flo
     best = int(max(scores, key=lambda key: scores[key]))
     # Rotate only on clear evidence; portrait plans and circular arenas
     # (labels at every angle) must not be spun on noise.
-    if best != 0 and scores[str(best)] <= scores["0"] + 7.5:
+    opposite = (best + 180) % 360
+    if best != 0 and (
+        scores[str(best)] <= scores["0"] + 7.5
+        or scores[str(best)] <= scores[str(opposite)] + 2.0
+    ):
+        # Ambiguous opposite rotations (common on circular bowls, where
+        # seat symbols score alike at 90 and 270) must not spin a correct
+        # plan sideways and turn its heading into a vertical letter column.
         best = 0
     oriented = np.rot90(rgb, k=-(best // 90)) if best else rgb
     return np.ascontiguousarray(oriented), best, scores
@@ -439,7 +474,14 @@ def _circular_geometry(seats: list[dict[str, Any]], width: int, height: int) -> 
             segments.append((int(counts[start:last + 1].sum()), start, last))
         if not segments:
             return lo, hi
-        _, seg_lo, seg_hi = max(segments)
+        seg_count, seg_lo, seg_hi = max(segments)
+        if seg_count < len(values) * 0.7:
+            # Sparse bowl (few dozen seats): seat columns/rows are separated
+            # by empty projection gaps, so the "largest segment" is only part
+            # of the bowl and its centre would be badly offset. Title/legend
+            # false detections are a small minority, so a segment holding
+            # under 70% of seats is the bowl itself splitting, not a title.
+            return tuple(float(v) for v in np.percentile(values, [0.2, 99.8]))
         members = values[(values >= bins[seg_lo]) & (values <= bins[min(seg_hi + 1, len(bins) - 1)])]
         return tuple(float(v) for v in np.percentile(members, [0.2, 99.8]))
 
@@ -488,6 +530,20 @@ def _circular_geometry(seats: list[dict[str, Any]], width: int, height: int) -> 
             bin_inner.append(float(np.percentile(members, 4)))
             bin_outer.append(float(np.percentile(members, 96)))
             bin_angles.append((lo + hi) / 2)
+    if len(bin_angles) < 12:
+        # Sparse bowls (e.g. a simple ~50-seat round grandstand) rarely put
+        # 3 seats in one 5-degree bin, so the dense fit above has nothing to
+        # fit and the bowl fell back to horizontal rows. Use wider sectors
+        # and each sector's innermost/outermost seat instead; the robust
+        # log-radius fit tolerates sectors missing an inner-ring seat.
+        bin_inner, bin_outer, bin_angles = [], [], []
+        for bin_index in range(24):
+            lo, hi = -math.pi + bin_index * math.pi / 12, -math.pi + (bin_index + 1) * math.pi / 12
+            members = pixel_radii[(pixel_angles >= lo) & (pixel_angles < hi)]
+            if len(members) >= 2:
+                bin_inner.append(float(members.min()))
+                bin_outer.append(float(members.max()))
+                bin_angles.append((lo + hi) / 2)
     inner_a, inner_b = _fit_ellipse_axes(bin_inner, bin_angles)
     outer_a, outer_b = _fit_ellipse_axes(bin_outer, bin_angles)
     # Keep fitted ellipses sane relative to the robust seat-cloud extent.
@@ -511,7 +567,10 @@ def _circular_geometry(seats: list[dict[str, Any]], width: int, height: int) -> 
     inner_hole = float(np.median(r_inner / np.maximum(1.0, r_outer)))
     normalised = np.hypot(dx / axis_x, dy / axis_y)
     seat_hole = float(np.percentile(normalised, 5)) / max(0.01, float(np.percentile(normalised, 95)))
-    if angular_coverage < 0.58 or inner_hole < 0.22 or seat_hole < 0.30:
+    # A filled rectangular grid puts many seats in the corners (normalised
+    # radius well past the fitted ellipse); a bowl's seats stay on/inside it.
+    corner_fraction = float(np.mean(normalised > 1.15))
+    if angular_coverage < 0.58 or inner_hole < 0.22 or seat_hole < 0.30 or corner_fraction > 0.12:
         return None
     median_size = float(np.median([max(s["bbox"]["width"], s["bbox"]["height"]) for s in seats]))
     for idx in range(len(seats)):
@@ -565,6 +624,10 @@ def _circular_geometry(seats: list[dict[str, Any]], width: int, height: int) -> 
         band["bowl_tier"] = tier
     return {
         "centre": [round(cx, 2), round(cy, 2)],
+        "inner_ellipse": {"centre": [round(cx, 2), round(cy, 2)],
+                          "rx": round(float(inner_a), 2), "ry": round(float(inner_b), 2)},
+        "outer_ellipse": {"centre": [round(cx, 2), round(cy, 2)],
+                          "rx": round(float(outer_a), 2), "ry": round(float(outer_b), 2)},
         "angular_coverage": round(angular_coverage, 3),
         "inner_hole_ratio": round(inner_hole, 3),
         "axis_ratio": round(axis_ratio, 3),
@@ -573,11 +636,24 @@ def _circular_geometry(seats: list[dict[str, Any]], width: int, height: int) -> 
     }
 
 
+def _cardinal_section_name(angle_degrees: float) -> str:
+    """Screen coordinates (y down): 0=East, 90=South, 180=West, 270=North."""
+    angle = float(angle_degrees) % 360
+    if angle < 45 or angle >= 315:
+        return "East"
+    if angle < 135:
+        return "South"
+    if angle < 225:
+        return "West"
+    return "North"
+
+
 def _assign_circular_rows_and_sections(seats: list[dict[str, Any]], geometry: dict[str, Any]) -> None:
     for row_index, band in enumerate(geometry["bands"], start=1):
         ordered = sorted(band["seats"], key=lambda s: s["_angle"])
         for position, seat in enumerate(ordered, start=1):
             seat["row_index"] = row_index
+            seat["ring_index"] = row_index
             seat["row_label"] = None
             seat["row_label_status"] = "unknown"
             seat["position_in_row"] = position
@@ -586,6 +662,8 @@ def _assign_circular_rows_and_sections(seats: list[dict[str, Any]], geometry: di
             seat["ring_radius"] = round(seat["_pixel_radius"], 2)
             seat["normalised_ring_radius"] = round(seat["_radius"], 4)
             seat["angle_degrees"] = round(seat["_angle"], 2)
+            # Chair front faces the centre/track: opposite its radial angle.
+            seat["facing_angle"] = round((seat["_angle"] + 180) % 360, 2)
             seat["bowl_tier"] = band.get("bowl_tier", 1)
     # Sections from radial aisles.  Pooled angles hide aisles because inner
     # rings are angularly sparse; the outer rings show every aisle as a gap
@@ -601,6 +679,7 @@ def _assign_circular_rows_and_sections(seats: list[dict[str, Any]], geometry: di
         median_gap = float(np.median([g for g, _ in gaps if g > 0]))
         threshold = max(4.5, median_gap * 2.4)
         boundaries = sorted(nxt for gap, nxt in gaps if gap >= threshold)
+    geometry["aisle_angles_degrees"] = [round(float(b), 2) for b in boundaries] if 3 <= len(boundaries) <= 24 else []
     if 3 <= len(boundaries) <= 24:
         import bisect
 
@@ -610,9 +689,8 @@ def _assign_circular_rows_and_sections(seats: list[dict[str, Any]], geometry: di
             seat["section_name"] = f"Section {section_number}"
             seat["section_status"] = "inferred_radial_aisle_sector"
     else:
-        names = [(45, "East"), (135, "South"), (225, "West"), (315, "North"), (361, "East")]
         for seat in seats:
-            name = next(label for limit, label in names if seat["_angle"] < limit)
+            name = _cardinal_section_name(seat["_angle"])
             seat["section_id"] = f"section_{name.lower()}"
             seat["section_name"] = name
             seat["section_status"] = "inferred_angular_quadrant"
@@ -719,6 +797,7 @@ def _assign_text(seats: list[dict[str, Any]], extraction: dict[str, Any], scale:
     # Heading: prominent text near the top, excluding obvious seat labels.
     top_words = [w for w in words if w["y"] < height * 0.18 and len(w["text"]) > 2]
     heading = None
+    heading_bbox = None
     if top_words:
         lines: dict[int, list[dict[str, Any]]] = defaultdict(list)
         for word in top_words:
@@ -728,9 +807,13 @@ def _assign_text(seats: list[dict[str, Any]], extraction: dict[str, Any], scale:
             text = " ".join(w["text"] for w in sorted(line, key=lambda w: w["x"]))
             score = max(w["h"] for w in line) * 3 + len(text)
             if not re.search(r"\b(stage|screen|pitch|track|legend|exit|entrance)\b", text, re.I):
-                scored_lines.append((score, text))
+                bbox = {"x": _round(min(w["x"] for w in line), 2), "y": _round(min(w["y"] for w in line), 2),
+                        "width": _round(max(w["x"] + w["w"] for w in line) - min(w["x"] for w in line), 2),
+                        "height": _round(max(w["y"] + w["h"] for w in line) - min(w["y"] for w in line), 2)}
+                scored_lines.append((score, text, bbox))
         if scored_lines:
-            heading = max(scored_lines)[1][:100]
+            _, heading, heading_bbox = max(scored_lines, key=lambda item: item[0])
+            heading = heading[:100]
     venue_keywords = {
         "theatre": r"theatre|theater|auditorium|stage",
         "stadium": r"stadium|pitch|football|stand",
@@ -740,8 +823,300 @@ def _assign_text(seats: list[dict[str, Any]], extraction: dict[str, Any], scale:
         "banquet": r"banquet|wedding|marriage|function",
     }
     all_text = " ".join(w["text"] for w in words).lower()
+    centre_label = None
+    for pattern, label in ((r"race\s*track|circuit", "RACE TRACK"), (r"\btrack\b", "TRACK"),
+                           (r"\bpitch\b", "PITCH"), (r"\bstage\b", "STAGE"),
+                           (r"\bscreen\b", "SCREEN"), (r"\bcourt\b", "COURT"),
+                           (r"\bfield\b", "FIELD")):
+        if re.search(pattern, all_text):
+            centre_label = label
+            break
     venue_type = next((name for name, pattern in venue_keywords.items() if re.search(pattern, all_text)), "fixed_seating_venue")
-    return {"heading": heading, "venue_type": venue_type, "embedded_words": len(words)}
+    return {"heading": heading, "heading_bbox": heading_bbox, "venue_type": venue_type,
+            "embedded_words": len(words), "centre_label": centre_label}
+
+
+def _detect_structures(rgb: np.ndarray, seats: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Approximate background structures (track/stage/screen/aisle blocks).
+
+    Basic by design: large filled regions that are not seats.  Seats stay
+    the priority; structures are context only (~60% is acceptable).
+    """
+    height, width = rgb.shape[:2]
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    border = np.concatenate([gray[0], gray[-1], gray[:, 0], gray[:, -1]])
+    dark_bg = float(np.median(border)) < 128
+    _, mask = cv2.threshold(gray, 0, 255, (cv2.THRESH_BINARY if dark_bg else cv2.THRESH_BINARY_INV) + cv2.THRESH_OTSU)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    contours = list(contours)
+    # Second pass: light-filled centre/stage regions (pale track/pitch fill
+    # on white) vanish under Otsu when dark heading text dominates. Detect
+    # anything whose colour differs from the page border colour.
+    border_rgb = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]]).astype(float)
+    bg_colour = np.median(border_rgb, axis=0)
+    dist = np.sqrt(((rgb.astype(float) - bg_colour) ** 2).sum(axis=2))
+    fill_mask = np.where(dist > 16, 255, 0).astype(np.uint8)
+    fill_mask = cv2.morphologyEx(fill_mask, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    fill_contours, _ = cv2.findContours(fill_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    contours.extend(fill_contours)
+    seat_area = float(np.median([s["bbox"]["width"] * s["bbox"]["height"] for s in seats])) if seats else 900.0
+    structures = []
+    for contour in contours:
+        x, y, w, h = cv2.boundingRect(contour)
+        area = float(cv2.contourArea(contour))
+        if area < max(seat_area * 18, width * height * 0.004):
+            continue
+        if w > width * 0.96 and h > height * 0.96:
+            continue
+        # Skip regions that are mostly a cluster of seats.
+        inside = sum(1 for s in seats if x <= s["centre"][0] <= x + w and y <= s["centre"][1] <= y + h)
+        if inside > max(12, area / max(seat_area, 1) * 0.35):
+            continue
+        kind = "track_or_stage" if w > h * 1.6 or h > w * 1.6 else "structure_block"
+        bbox = {"x": float(x), "y": float(y), "width": float(w), "height": float(h)}
+        if any(abs(bbox["x"] - st["bbox"]["x"]) < 6 and abs(bbox["y"] - st["bbox"]["y"]) < 6
+               and abs(bbox["width"] - st["bbox"]["width"]) < 12
+               and abs(bbox["height"] - st["bbox"]["height"]) < 12 for st in structures):
+            continue
+        structures.append({"kind": kind, "bbox": bbox,
+                           "confidence": 0.6, "source": "large_region_approximation"})
+    return sorted(structures, key=lambda s: -(s["bbox"]["width"] * s["bbox"]["height"]))[:12]
+
+
+def _background_label(centre_label, heading, venue_type, filename, circular):
+    if centre_label:
+        return centre_label
+    hay = f"{heading or ''} {venue_type or ''} {filename or ''}".lower()
+    if re.search(r"race|track|circuit|grandstand|formula|f1", hay):
+        return "RACE TRACK"
+    if re.search(r"football|pitch", hay):
+        return "PITCH"
+    if re.search(r"theatre|theater|auditorium|stage", hay):
+        return "STAGE"
+    if re.search(r"screen|cinema", hay):
+        return "SCREEN"
+    if re.search(r"stadium", hay):
+        return "PITCH"
+    if re.search(r"court|arena", hay):
+        return "COURT"
+    return "TRACK / STAGE" if circular else None
+
+
+def _background_structure(seats, circular, structures, heading, venue_type, filename, centre_label=None):
+    """Primary background (track/pitch/stage) fitted to the input, not generic.
+
+    Ring layouts: prefer a detected large region sitting inside the inner
+    seat ring (its bbox is the drawn track/pitch in the plan); otherwise fit
+    an ellipse to the fitted inner-ring boundary, inset by seat size.
+    Row layouts: prefer a detected structure outside the seat rows (stage /
+    screen / track as drawn, above or below as in the input); otherwise, for
+    theatre/stage plans only, fit a stage rectangle to the seat extent.
+    """
+    if not seats:
+        return None
+    label = _background_label(centre_label, heading, venue_type, filename, bool(circular))
+    median_size = float(np.median([max(s["bbox"]["width"], s["bbox"]["height"]) for s in seats]))
+    xs = [s["centre"][0] for s in seats]; ys = [s["centre"][1] for s in seats]
+    if circular:
+        cx, cy = circular["centre"]
+        inner = circular.get("inner_ellipse") or {}
+        inner_rx = float(inner.get("rx") or max(xs) - cx)
+        inner_ry = float(inner.get("ry") or max(ys) - cy)
+        gap = median_size * 0.85
+        best = None
+        for st in structures or []:
+            b = st.get("bbox") or {}
+            if not b.get("width") or not b.get("height"):
+                continue
+            bcx, bcy = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+            # Drawn centre structure: centred on the bowl and inside the
+            # inner ring. Anything else is heading/legend/section art.
+            if abs(bcx - cx) > inner_rx * 0.45 or abs(bcy - cy) > inner_ry * 0.45:
+                continue
+            if b["width"] > inner_rx * 2.15 or b["height"] > inner_ry * 2.15:
+                continue
+            if b["width"] < inner_rx * 0.5 or b["height"] < inner_ry * 0.5:
+                continue
+            area = b["width"] * b["height"]
+            if best is None or area > best[0]:
+                best = (area, b, bcx, bcy)
+        if best:
+            _, b, bcx, bcy = best
+            rx = min(b["width"] / 2, max(median_size, inner_rx - gap * 0.4))
+            ry = min(b["height"] / 2, max(median_size, inner_ry - gap * 0.4))
+            # Keep the drawn centre only when it agrees with the bowl centre;
+            # otherwise the bowl centre wins so the background is not shifted.
+            ccx = bcx if abs(bcx - cx) <= inner_rx * 0.18 else cx
+            ccy = bcy if abs(bcy - cy) <= inner_ry * 0.18 else cy
+            source, confidence = "detected_structure_inner_fit", 0.78
+        else:
+            ccx, ccy = cx, cy
+            rx = max(median_size * 1.2, inner_rx - gap)
+            ry = max(median_size * 1.2, inner_ry - gap)
+            source, confidence = "inner_ring_ellipse_fit", 0.72
+        return {"kind": "centre_background", "shape": "ellipse", "label": label,
+                "centre": [round(float(ccx), 2), round(float(ccy), 2)],
+                "rx": round(float(rx), 2), "ry": round(float(ry), 2),
+                "bbox": {"x": round(float(ccx - rx), 2), "y": round(float(ccy - ry), 2),
+                         "width": round(float(rx * 2), 2), "height": round(float(ry * 2), 2)},
+                "aisle_angles_degrees": circular.get("aisle_angles_degrees", []),
+                "confidence": confidence, "source": source}
+    # Row layouts.
+    seat_w = max(xs) - min(xs); seat_cx = (min(xs) + max(xs)) / 2
+    best = None
+    for st in structures or []:
+        b = st.get("bbox") or {}
+        if not b.get("width") or not b.get("height"):
+            continue
+        above = b["y"] + b["height"] <= min(ys) + median_size * 0.6
+        below = b["y"] >= max(ys) - median_size * 0.6
+        if not (above or below):
+            continue
+        if b["width"] < seat_w * 0.3 or b["height"] > max(ys) - min(ys):
+            continue
+        bcx = b["x"] + b["width"] / 2
+        score = b["width"] * b["height"] / (1 + abs(bcx - seat_cx))
+        if best is None or score > best[0]:
+            best = (score, b)
+    if best:
+        b = best[1]
+        return {"kind": "centre_background", "shape": "rect",
+                "label": label or "STAGE",
+                "centre": [round(b["x"] + b["width"] / 2, 2), round(b["y"] + b["height"] / 2, 2)],
+                "bbox": {k: round(float(b[k]), 2) for k in ("x", "y", "width", "height")},
+                "aisle_angles_degrees": [], "confidence": 0.72,
+                "source": "detected_structure_fit"}
+    if label in ("STAGE", "SCREEN"):
+        w = seat_w * 0.72
+        h = max(median_size * 1.35, (max(ys) - min(ys)) * 0.09)
+        x = seat_cx - w / 2
+        y = min(ys) - h - median_size * 0.9
+        return {"kind": "centre_background", "shape": "rect", "label": label,
+                "centre": [round(seat_cx, 2), round(y + h / 2, 2)],
+                "bbox": {"x": round(x, 2), "y": round(y, 2),
+                         "width": round(w, 2), "height": round(h, 2)},
+                "aisle_angles_degrees": [], "confidence": 0.62,
+                "source": "seat_extent_stage_fit"}
+    return None
+
+
+def _exclude_text_region_seats(seats, heading_bbox, words):
+    """Drop seat candidates that sit on heading/embedded text."""
+    boxes = []
+    if heading_bbox:
+        boxes.append(heading_bbox)
+    for w in words or []:
+        if len(str(w.get("text", ""))) > 2:
+            boxes.append({"x": w["x"], "y": w["y"], "width": w["w"], "height": w["h"]})
+    if not boxes:
+        return seats, 0
+    kept, rejected = [], 0
+    for seat in seats:
+        cx, cy = seat["centre"]
+        hit = False
+        for b in boxes:
+            bx, by = float(b.get("x", 0)), float(b.get("y", 0))
+            bw, bh = float(b.get("width", b.get("w", 0))), float(b.get("height", b.get("h", 0)))
+            if bx - 4 <= cx <= bx + bw + 4 and by - 4 <= cy <= by + bh + 4:
+                # A real seat containing a small label is much larger than
+                # the word; a letter candidate is about word-sized.
+                if seat["bbox"]["width"] * seat["bbox"]["height"] < max(bw * bh, 1) * 2.2:
+                    hit = True
+                    break
+        if hit:
+            rejected += 1
+        else:
+            kept.append(seat)
+    return kept, rejected
+
+
+def _reject_outside_seating_area(seats, width, height, heading_bbox=None):
+    """Reject false seats outside the main seating extent.
+
+    Heading/legend/footer symbols form tiny groups separated from the main
+    seat cloud by a large empty gap. Real sections are large groups or sit
+    inside the main extent, so they are kept.
+    """
+    if len(seats) < 20:
+        return seats, 0, None
+    # Seats sitting on the heading box are letters, not seats.
+    kept=[]
+    rejected=0
+    if heading_bbox:
+        for seat in seats:
+            cx,cy=seat["centre"]; b=heading_bbox
+            if b["x"]-4<=cx<=b["x"]+b["width"]+4 and b["y"]-4<=cy<=b["y"]+b["height"]+4 and seat["bbox"]["width"]*seat["bbox"]["height"] < max(b["width"]*b["height"],1)*0.5:
+                rejected+=1
+            else: kept.append(seat)
+        seats=kept
+    if len(seats)<20: return seats,rejected,None
+    centres=np.array([s["centre"] for s in seats],dtype=float)
+    median_size=float(np.median([max(s["bbox"]["width"],s["bbox"]["height"]) for s in seats]))
+    # nearest-neighbour distances (sample for speed on huge plans)
+    idx=np.arange(len(seats))
+    if len(seats)>2500: idx=np.linspace(0,len(seats)-1,2500).astype(int)
+    nn=[]
+    for i in idx:
+        d=np.hypot(centres[:,0]-centres[i,0],centres[:,1]-centres[i,1]); d[i]=1e18
+        nn.append(float(d.min()))
+    gap=float(np.clip(np.median(nn)*2.2, median_size*2.5, median_size*4.5))
+    parent=list(range(len(seats)))
+    def find(i):
+        while parent[i]!=i:
+            parent[i]=parent[parent[i]]; i=parent[i]
+        return i
+    cell=max(gap,1.0); buckets=defaultdict(list)
+    for i,s in enumerate(seats): buckets[(int(s["centre"][0]//cell),int(s["centre"][1]//cell))].append(i)
+    for i,s in enumerate(seats):
+        bx,by=int(s["centre"][0]//cell),int(s["centre"][1]//cell)
+        for dx in (-1,0,1):
+            for dy in (-1,0,1):
+                for j in buckets.get((bx+dx,by+dy),[]):
+                    if j>i and math.hypot(s["centre"][0]-seats[j]["centre"][0],s["centre"][1]-seats[j]["centre"][1])<=gap:
+                        ri,rj=find(i),find(j)
+                        if ri!=rj: parent[rj]=ri
+    groups=defaultdict(list)
+    for i,s in enumerate(seats): groups[find(i)].append(s)
+    ordered=sorted(groups.values(),key=len,reverse=True)
+    main=[s for g in ordered if len(g)>=max(5,len(seats)*0.03) for s in g] or ordered[0]
+    xs=[s["centre"][0] for s in main]; ys=[s["centre"][1] for s in main]
+    pad=median_size*2.5
+    extent={"x":round(min(xs)-pad,2),"y":round(min(ys)-pad,2),"width":round(max(xs)-min(xs)+2*pad,2),"height":round(max(ys)-min(ys)+2*pad,2)}
+    out=[]
+    for g in ordered:
+        tiny=len(g)<max(4,len(seats)*0.02)
+        for s in g:
+            cx,cy=s["centre"]
+            outside=not(extent["x"]<=cx<=extent["x"]+extent["width"] and extent["y"]<=cy<=extent["y"]+extent["height"])
+            margin_zone=cy<height*0.10 or cy>height*0.92 or cx<width*0.04 or cx>width*0.96
+            if tiny and (outside or margin_zone):
+                rejected+=1
+            else: out.append(s)
+    return (out if len(out)>=12 else seats), (rejected if len(out)>=12 else 0), extent
+
+
+def _assign_serials(seats, circular):
+    """Automatic serial for every seat: global number + R<ring/row>-<pos>."""
+    def key(s):
+        ring=s.get("ring_index") or s.get("row_index") or 1
+        if circular and s.get("angle_degrees") is not None:
+            return (ring, (float(s["angle_degrees"])+90)%360)
+        return (ring, s.get("position_in_row") or 0, s["centre"][0])
+    ordered=sorted(seats,key=key)
+    per_ring=defaultdict(int)
+    for n,seat in enumerate(ordered,start=1):
+        ring=seat.get("ring_index") or seat.get("row_index") or 1
+        per_ring[ring]+=1
+        seat["position_in_row"]=per_ring[ring]
+        seat["position_parity"]="odd" if per_ring[ring]%2 else "even"
+        seat["serial_number"]=n
+        seat["serial_code"]=f"R{ring}-{per_ring[ring]}"
+        seat["seat_id"]=f"seat_{n:06d}"
+        if not seat.get("label"):
+            seat["display_code"]=seat["serial_code"]
+            seat["display_code_status"]="inferred_position_only"
+    return ordered
 
 
 def build_recognised_layout(
@@ -809,11 +1184,54 @@ def build_recognised_layout(
         _assign_rows(seats)
         _assign_sections(seats, width, height)
     text_info = _assign_text(seats, extraction, render_scale, width, height)
-    heading = text_info["heading"] or re.sub(r"[_-]+", " ", re.sub(r"\.[^.]+$", "", original_filename)).strip().title() or "Uploaded Seating Plan"
+    seats, text_rejected = _exclude_text_region_seats(
+        seats, text_info.get("heading_bbox"), _words_in_render_space(extraction, render_scale)
+    )
+    if text_rejected:
+        for i, seat in enumerate(seats, start=1):
+            seat["seat_id"] = f"seat_{i:06d}"
+        circular = _circular_geometry(seats, width, height)
+        layout_geometry = "circular_rings" if circular else "rows"
+        if circular:
+            _assign_circular_rows_and_sections(seats, circular)
+        else:
+            _assign_rows(seats)
+            _assign_sections(seats, width, height)
+    # Heading: embedded PDF text first; OCR the rendered page/image next
+    # (Canva PDFs/images often have no embedded text); filename last.
+    ocr_info = {"available": False, "heading": None, "bbox": None, "confidence": None, "attempts": 0}
+    if not text_info["heading"]:
+        try:
+            ocr_info = extract_heading_ocr(rgb)
+        except Exception:
+            ocr_info = {"available": False, "heading": None, "bbox": None, "confidence": None, "attempts": 0}
+    heading = text_info["heading"] or ocr_info.get("heading") or re.sub(r"[_-]+", " ", re.sub(r"\.[^.]+$", "", original_filename)).strip().title() or "Uploaded Seating Plan"
+    heading_bbox = text_info.get("heading_bbox") or ocr_info.get("bbox")
+    heading_status = ("embedded_pdf_text" if text_info["heading"]
+                      else "ocr_tesseract" if ocr_info.get("heading")
+                      else "filename_fallback_editable")
+    seats, outside_rejected, seating_extent = _reject_outside_seating_area(seats, width, height, heading_bbox)
+    if outside_rejected:
+        circular = _circular_geometry(seats, width, height)
+        layout_geometry = "circular_rings" if circular else "rows"
+        if circular:
+            _assign_circular_rows_and_sections(seats, circular)
+        else:
+            _assign_rows(seats)
+            _assign_sections(seats, width, height)
+        _assign_text(seats, extraction, render_scale, width, height)
+    seats = _assign_serials(seats, bool(circular))
+    structures = _detect_structures(rgb, seats)
+    background = _background_structure(
+        seats, circular, structures, heading, text_info["venue_type"],
+        original_filename, text_info.get("centre_label"))
+    if background:
+        structures = [background] + [st for st in structures
+                                     if st.get("bbox") != background.get("bbox")]
     is_stadium = bool(circular) and (
         text_info["venue_type"] == "stadium"
         or "stadium" in original_filename.lower()
-        or "stadium" in (text_info["heading"] or "").lower()
+        or "stadium" in heading.lower()
         or len(seats) >= 700
     )
     if is_stadium:
@@ -823,7 +1241,11 @@ def build_recognised_layout(
     return {
         "source": source,
         "heading": heading,
-        "heading_status": "embedded_pdf_text" if text_info["heading"] else "filename_fallback_editable",
+        "heading_status": heading_status,
+        "heading_source": heading_status,
+        "heading_bbox": heading_bbox,
+        "heading_location": heading_bbox,
+        "heading_confidence": ocr_info.get("confidence"),
         "venue_type": ("circular_stadium" if is_stadium else "circular_arena") if circular else text_info["venue_type"],
         "layout_geometry": layout_geometry,
         "circular_centre": circular["centre"] if circular else None,
@@ -834,22 +1256,36 @@ def build_recognised_layout(
         "section_count": sections,
         "review_count": sum(1 for s in seats if s["review_status"] == "needs_review"),
         "seats": seats,
+        "structures": structures,
+        "background": background,
+        "seating_extent": seating_extent,
         "diagnostics": {
             **diagnostics,
             "pdf_vector_seat_candidates": len(vector_seats),
             "embedded_words": text_info["embedded_words"],
+            "heading_ocr_available": bool(ocr_info.get("available")),
+            "heading_ocr_attempts": ocr_info.get("attempts", 0),
+            "heading_confidence": ocr_info.get("confidence"),
             "chosen_source": source,
+            "text_region_seats_rejected": text_rejected,
+            "outside_seating_area_rejected": outside_rejected,
+            "seating_extent": seating_extent,
+            "letter_vs_seat_filter": "repeated_shape_size_cluster_plus_text_region_exclusion",
             "layout_geometry": layout_geometry,
             "angular_coverage": circular["angular_coverage"] if circular else None,
             "inner_hole_ratio": circular["inner_hole_ratio"] if circular else None,
             "bowl_axis_ratio": circular["axis_ratio"] if circular else None,
             "bowl_tier_count": circular["bowl_tier_count"] if circular else None,
+            "background_source": background["source"] if background else None,
+            "background_label": background["label"] if background else None,
+            "aisle_angles_degrees": background["aisle_angles_degrees"] if background else [],
             "orientation_degrees_applied": orientation_degrees,
             "orientation_scores": orientation_scores,
         },
         "limitations": [
             "Seats are recognised from the uploaded file geometry; low-score seats remain in the review queue.",
             "Labels without embedded PDF text are marked unknown. Display codes are inferred positions, not original labels.",
+            "Heading is read from embedded PDF text or OCR of the uploaded page/image when possible; it remains editable for correction.",
             "Tier and price are user-configured after recognition; they are not read from the plan unless separately confirmed.",
         ],
     }

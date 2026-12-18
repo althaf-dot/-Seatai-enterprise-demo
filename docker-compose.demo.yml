@@ -9,8 +9,5 @@ services:
     volumes:
       - seatai_demo_data:/app/data
     restart: "no"
-    mem_limit: 2g
-    cpus: 2
-
 volumes:
   seatai_demo_data:

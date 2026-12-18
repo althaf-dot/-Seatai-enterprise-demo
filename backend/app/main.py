@@ -8,11 +8,13 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import PIPELINE_VERSION, SCHEMA_VERSION, __version__
 from .config import Settings
+from .database import Database
+from .routers import create_foundation_router
 from .pipeline import run_pipeline
 from .storage import JobStore
 from .validation import DetectedFileType, UploadValidationError, validate_upload
@@ -22,6 +24,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     store = JobStore(settings.data_dir)
+    foundation_db = Database(settings.data_dir, settings.database_url)
     executor = ThreadPoolExecutor(max_workers=settings.max_workers, thread_name_prefix="seatai-worker")
 
     app = FastAPI(
@@ -31,14 +34,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.store = store
+    app.state.foundation_db = foundation_db
     app.state.executor = executor
 
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.cors_origins),
         allow_credentials=False,
-        allow_methods=["GET", "POST", "DELETE"],
-        allow_headers=["Content-Type", "X-API-Key"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Content-Type", "X-API-Key", "Authorization"],
     )
 
     def require_api_key(x_api_key: str | None = Header(default=None)) -> None:
@@ -116,6 +120,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "opencv_preprocessing",
                 "classical_candidate_generation",
                 "job_diagnostics",
+                "organiser_auth",
+                "venue_layout_event_persistence",
+                "landing_page_publishing",
             ],
             "not_yet_implemented": ["learned_seat_detection", "ocr", "row_section_reconstruction"],
         }
@@ -207,6 +214,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="Artifact not found.") from exc
         media_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         return FileResponse(path, media_type=media_type, filename=path.name)
+
+    app.include_router(create_foundation_router(foundation_db))
+
+    @app.get("/", include_in_schema=False)
+    def root() -> RedirectResponse:
+        # The new v10 demo is the only entry point; the old primitive
+        # dashboard (index.html) must not be shown at the root URL.
+        return RedirectResponse(url="/demo.html", status_code=307)
 
     # Serve the preserved frontend from the same origin when present.
     if settings.frontend_dir.exists():

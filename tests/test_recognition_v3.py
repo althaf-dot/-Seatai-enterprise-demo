@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 import pytest
 
-from backend.app.recognition import build_recognised_layout
+from backend.app.recognition import _assign_serials, _cardinal_section_name, build_recognised_layout
 
 SAMPLES = Path(__file__).resolve().parents[1] / "demo-pack" / "sample-plans"
 
@@ -112,3 +112,155 @@ def test_circular_stadium_bowl_rings_sections_and_tiers(rx0, ry0, sections):
     assert layout["section_count"] >= sections - 1
     assert layout["diagnostics"]["bowl_tier_count"] == 2
     assert {seat["bowl_tier"] for seat in layout["seats"]} == {1, 2}
+
+
+def test_sparse_round_grandstand_uses_rings_not_rows():
+    """A simple ~50-seat round grandstand must read as rings, not rows."""
+    import math
+
+    img = np.full((1200, 1600, 3), 255, dtype=np.uint8)
+    cv2.ellipse(img, (800, 650), (210, 210), 0, 0, 360, (235, 242, 248), -1)
+    total = 0
+    for ring, count in enumerate([12, 16, 22]):
+        radius = 300 + ring * 95
+        for j in range(count):
+            angle = 2 * math.pi * j / count - math.pi / 2 + (0.12 if ring % 2 else 0)
+            x, y = int(800 + radius * math.cos(angle)), int(650 + radius * math.sin(angle))
+            cv2.rectangle(img, (x - 27, y - 20), (x + 27, y + 20), (20, 100, 190), -1)
+            cv2.rectangle(img, (x - 27, y - 20), (x + 27, y + 20), (20, 20, 20), 2)
+            total += 1
+    layout = recognise(img, "round_grandstand.png")
+    assert layout["layout_geometry"] in {"circular_rings", "circular_stadium_rings"}
+    assert layout["row_count"] == 3
+    assert abs(layout["seat_count"] - total) <= 2
+
+
+def test_heading_letters_and_structure_not_counted_as_seats():
+    img = np.full((1000, 1600, 3), 255, dtype=np.uint8)
+    cv2.putText(img, "F1 FORMULA RACING", (260, 110), cv2.FONT_HERSHEY_SIMPLEX, 2.2, (10, 30, 70), 6)
+    cv2.putText(img, "MAIN GRANDSTAND", (430, 180), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (90, 90, 90), 3)
+    cv2.rectangle(img, (250, 240), (1350, 330), (225, 238, 250), -1)  # track structure
+    total = 0
+    for r in range(5):
+        for c in range(10):
+            x, y = 320 + c * 100, 430 + r * 100
+            cv2.rectangle(img, (x, y), (x + 64, y + 54), (0, 115, 200), -1)
+            cv2.rectangle(img, (x, y), (x + 64, y + 54), (0, 60, 110), 2)
+            total += 1
+    layout = recognise(img, "f1_heading_letters.png")
+    assert abs(layout["seat_count"] - total) <= 3
+    assert layout["diagnostics"]["letter_vs_seat_filter"]
+    assert isinstance(layout["structures"], list)
+
+
+def test_round_ring_parametrics_large_heading_and_rotations():
+    """Large heading letters must not become a fourth ring; ring counts sum."""
+    import math
+    from collections import Counter
+
+    img = np.full((1200, 1600, 3), 255, dtype=np.uint8)
+    cv2.putText(img, "KOCHI ROUND RACE STADIUM", (300, 90),
+                cv2.FONT_HERSHEY_SIMPLEX, 1.9, (10, 30, 70), 6)
+    cv2.ellipse(img, (800, 650), (260, 190), 0, 0, 360, (235, 240, 245), -1)
+    expected = [14, 16, 20]
+    for ring, count in enumerate(expected):
+        rx, ry = 350 + ring * 105, 265 + ring * 82
+        for j in range(count):
+            angle = 2 * math.pi * j / count - math.pi / 2
+            x = int(800 + rx * math.cos(angle)); y = int(650 + ry * math.sin(angle))
+            cv2.rectangle(img, (x - 36, y - 28), (x + 36, y + 28), (0, 120, 200), -1)
+            cv2.rectangle(img, (x - 36, y - 28), (x + 36, y + 28), (40, 40, 40), 2)
+    for k in (0, 1, -1, 2):
+        rotated = np.ascontiguousarray(np.rot90(img, k)) if k else img
+        layout = recognise(rotated, "round_race_stadium.png")
+        counts = [Counter(s["ring_index"] for s in layout["seats"])[i] for i in (1, 2, 3)]
+        assert layout["seat_count"] == 50
+        assert layout["row_count"] == 3
+        assert counts == expected
+        assert sum(counts) == layout["seat_count"]
+
+
+def test_serial_numbers_and_outside_seating_area_rejection():
+    img = np.full((1100, 1600, 3), 255, dtype=np.uint8)
+    cv2.putText(img, "KOCHI RACE STADIUM", (430, 80), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (10, 30, 70), 5)
+    for r in range(5):
+        for c in range(10):
+            x, y = 320 + c * 100, 300 + r * 100
+            cv2.rectangle(img, (x, y), (x + 64, y + 54), (0, 115, 200), -1)
+    # Legend symbols far below the seating area must not become seats.
+    for c in range(3):
+        x = 200 + c * 100
+        cv2.rectangle(img, (x, 1010), (x + 64, 1064), (0, 115, 200), -1)
+    layout = recognise(img, "race_stadium.png")
+    assert layout["seat_count"] == 50
+    assert [s["serial_number"] for s in layout["seats"]] == list(range(1, 51))
+    codes = [s["serial_code"] for s in layout["seats"]]
+    assert len(set(codes)) == 50 and codes[0] == "R1-1" and codes[-1] == "R5-10"
+    assert all(s["display_code"] == s["serial_code"] for s in layout["seats"])
+    assert layout["seating_extent"]
+    assert all(s["centre"][1] < 900 for s in layout["seats"])
+
+
+def test_cardinal_quadrants_and_serial_clockwise_from_north():
+    # Screen coordinates, y down: top=North, right=East, bottom=South, left=West.
+    assert _cardinal_section_name(270) == "North"
+    assert _cardinal_section_name(0) == "East"
+    assert _cardinal_section_name(90) == "South"
+    assert _cardinal_section_name(180) == "West"
+    assert _cardinal_section_name(315) == "East"
+    assert _cardinal_section_name(224) == "West"
+    assert _cardinal_section_name(226) == "North"
+    seats = [
+        {"ring_index": 1, "angle_degrees": a, "centre": [x, y], "label": None}
+        for a, x, y in [(180, 0, 50), (90, 50, 100), (270, 50, 0), (0, 100, 50)]
+    ]
+    ordered = _assign_serials(seats, circular=True)
+    # R1-1 at the top (North), then clockwise East, South, West.
+    assert [s["serial_code"] for s in ordered] == ["R1-1", "R1-2", "R1-3", "R1-4"]
+    assert [s["angle_degrees"] for s in ordered] == [270, 0, 90, 180]
+
+
+def test_background_fitted_to_input_centre_and_stage():
+    import math
+    # Oval bowl with a tall drawn centre: background must match the input
+    # ellipse (tall), not a generic wide oval.
+    img = np.full((1200, 1600, 3), 255, dtype=np.uint8)
+    cv2.putText(img, "KOCHI ROUND STADIUM", (430, 80),
+                cv2.FONT_HERSHEY_SIMPLEX, 1.6, (10, 30, 70), 5)
+    cv2.ellipse(img, (800, 650), (210, 230), 0, 0, 360, (235, 242, 248), -1)
+    cv2.ellipse(img, (800, 650), (210, 230), 0, 0, 360, (150, 170, 190), 3)
+    for ring, count in enumerate([12, 16, 22]):
+        r = 300 + ring * 95
+        for j in range(count):
+            a = 2 * math.pi * j / count - math.pi / 2 + (0.12 if ring % 2 else 0)
+            x, y = int(800 + r * math.cos(a)), int(650 + r * math.sin(a))
+            cv2.rectangle(img, (x - 27, y - 20), (x + 27, y + 20), (0, 115, 200), -1)
+            cv2.rectangle(img, (x - 27, y - 20), (x + 27, y + 20), (20, 20, 20), 2)
+    layout = recognise(img, "round_race_stadium.png")
+    bg = layout["background"]
+    assert layout["seat_count"] == 50
+    assert bg["shape"] == "ellipse" and bg["label"] == "RACE TRACK"
+    assert bg["source"] == "detected_structure_inner_fit"
+    assert abs(bg["centre"][0] - 800) < 25 and abs(bg["centre"][1] - 650) < 25
+    assert bg["ry"] > bg["rx"]  # tall centre as drawn, not inverted/generic
+    assert abs(bg["rx"] - 210) < 35 and abs(bg["ry"] - 230) < 35
+    assert layout["structures"][0] is bg or layout["structures"][0]["kind"] == "centre_background"
+
+    # Rectangular theatre: stage rectangle fitted as drawn, above the rows.
+    img = np.full((1000, 1600, 3), 255, dtype=np.uint8)
+    cv2.putText(img, "GRAND THEATRE", (520, 80), cv2.FONT_HERSHEY_SIMPLEX, 1.8, (10, 30, 70), 5)
+    cv2.rectangle(img, (400, 140), (1200, 240), (225, 232, 240), -1)
+    cv2.rectangle(img, (400, 140), (1200, 240), (120, 140, 160), 3)
+    for r in range(6):
+        for c in range(12):
+            if c == 6:
+                continue
+            x, y = 300 + c * 85, 360 + r * 95
+            cv2.rectangle(img, (x, y), (x + 58, y + 50), (0, 115, 200), -1)
+    layout = recognise(img, "grand_theatre.png")
+    bg = layout["background"]
+    assert layout["layout_geometry"] == "rows"
+    assert bg["shape"] == "rect" and bg["label"] == "STAGE"
+    assert bg["source"] == "detected_structure_fit"
+    assert abs(bg["bbox"]["x"] - 400) < 30 and abs(bg["bbox"]["width"] - 800) < 60
+    assert bg["bbox"]["y"] + bg["bbox"]["height"] < min(s["centre"][1] for s in layout["seats"])

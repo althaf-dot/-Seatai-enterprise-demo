@@ -1,0 +1,81 @@
+_BASE_: [
+  '../datasets/coco_detection.yml',
+  '../runtime.yml',
+  './_base_/optimizer_80e.yml',
+  './_base_/ppyoloe_plus_crn.yml',
+  './_base_/ppyoloe_plus_reader.yml',
+]
+
+# SeatAI seat-symbol detector. Categories in tiled COCO:
+# 1 seat, 2 accessible_seat, 3 restricted_seat, 4 seat_block, 5 legend_symbol
+num_classes: 5
+use_gpu: false
+log_iter: 10
+snapshot_epoch: 1
+save_dir: __SEATAI_ROOT__/runs/pp_yoloe_plus_m_allpatterns
+weights: __SEATAI_ROOT__/runs/pp_yoloe_plus_m_allpatterns/model_final
+pretrain_weights: __SEATAI_ROOT__/runs/pp_yoloe_plus_m_f1/0.pdparams
+depth_mult: 0.67
+width_mult: 0.75
+worker_num: 2
+eval_height: 640
+eval_width: 640
+
+TrainDataset:
+  name: COCODataSet
+  dataset_dir: __SEATAI_ROOT__/training-data/tiles
+  image_dir: .
+  anno_path: coco_allpatterns_train.json
+  data_fields: ['image', 'gt_bbox', 'gt_class', 'is_crowd']
+
+# Synthetic smoke evaluation only until real validation data exists.
+# setup_pp_yoloe_cpu.sh creates coco_tiles_smoke_eval.json from train tiles.
+EvalDataset:
+  name: COCODataSet
+  dataset_dir: __SEATAI_ROOT__/training-data/tiles
+  image_dir: .
+  anno_path: coco_allpatterns_heldout.json
+  allow_empty: true
+
+TestDataset:
+  name: ImageFolder
+  dataset_dir: __SEATAI_ROOT__/training-data/tiles
+  anno_path: coco_allpatterns_heldout.json
+
+TrainReader:
+  batch_size: 2
+  shuffle: true
+  drop_last: true
+  use_shared_memory: false
+  collate_batch: true
+  sample_transforms:
+    - Decode: {}
+    - RandomDistort: {}
+    - RandomFlip: {}
+  batch_transforms:
+    - BatchRandomResize:
+        target_size: [512, 576, 640, 704, 768]
+        random_size: true
+        random_interp: true
+        keep_ratio: false
+    - NormalizeImage: {mean: [0., 0., 0.], std: [1., 1., 1.], norm_type: none}
+    - Permute: {}
+    - PadGT: {}
+
+EvalReader:
+  batch_size: 1
+  sample_transforms:
+    - Decode: {}
+    - Resize: {target_size: [640, 640], keep_ratio: false, interp: 2}
+    - NormalizeImage: {mean: [0., 0., 0.], std: [1., 1., 1.], norm_type: none}
+    - Permute: {}
+
+TestReader:
+  batch_size: 1
+  inputs_def:
+    image_shape: [3, 640, 640]
+  sample_transforms:
+    - Decode: {}
+    - Resize: {target_size: [640, 640], keep_ratio: false, interp: 2}
+    - NormalizeImage: {mean: [0., 0., 0.], std: [1., 1., 1.], norm_type: none}
+    - Permute: {}
